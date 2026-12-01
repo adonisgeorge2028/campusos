@@ -155,7 +155,9 @@ The console is not a public route. It lives at `/ops/<ADMIN_URL_KEY>`; `/admin`
 returns 404 and the UI contains no link to it. The passcode is exchanged for a
 signed, HttpOnly session cookie; failed unlocks are rate-limited, and
 state-changing requests check the origin. The passcode can be rotated from
-inside the console and is stored as a salted scrypt hash.
+inside the console and is stored as a salted scrypt hash. With a service-role
+key the hash lives in a dedicated Supabase `app_config` row, so changes survive
+redeploys; without Supabase it falls back to `.data/admin-auth.json`.
 
 - Publish Pro monthly/yearly pricing, currency, and availability.
 - Set Free and Pro automation-rule limits and run-history limits (0 = unlimited).

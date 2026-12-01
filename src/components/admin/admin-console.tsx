@@ -39,6 +39,30 @@ import { cn } from "@/lib/utils";
 
 type PasscodeSource = "stored" | "env" | "default" | "missing";
 
+/**
+ * Read a JSON response without assuming the body is JSON. A server error can
+ * return an empty or HTML body; parsing that with `response.json()` throws
+ * "Unexpected end of JSON input" and hides the real status.
+ */
+async function readJson<T>(response: Response): Promise<T> {
+  const text = await response.text();
+  if (!text) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
+function failureMessage<T extends { error?: string }>(
+  response: Response,
+  payload: T,
+  fallback: string,
+): string {
+  if (payload.error) return payload.error;
+  return response.ok ? fallback : `${fallback} (HTTP ${response.status}).`;
+}
+
 interface AdminReport {
   id: string;
   kind: string;
@@ -116,11 +140,13 @@ export function AdminConsole() {
         cache: "no-store",
         credentials: "same-origin",
       });
-      const payload = (await response.json()) as {
+      const payload = await readJson<{
         reports?: AdminReport[];
         error?: string;
-      };
-      if (!response.ok) throw new Error(payload.error ?? "Could not read reports.");
+      }>(response);
+      if (!response.ok) {
+        throw new Error(failureMessage(response, payload, "Could not read reports."));
+      }
       setReports(payload.reports ?? []);
     } catch (cause) {
       setReportsError(
@@ -136,12 +162,14 @@ export function AdminConsole() {
       cache: "no-store",
       credentials: "same-origin",
     });
-    const payload = (await response.json()) as {
+    const payload = await readJson<{
       config?: unknown;
       error?: string;
       passcodeSource?: PasscodeSource;
-    };
-    if (!response.ok) throw new Error(payload.error ?? "Admin access denied.");
+    }>(response);
+    if (!response.ok) {
+      throw new Error(failureMessage(response, payload, "Admin access denied."));
+    }
     setConfig(normalizeAppConfig(payload.config));
     setPasscodeSource(payload.passcodeSource ?? "missing");
     setAuthed(true);
@@ -156,10 +184,10 @@ export function AdminConsole() {
           cache: "no-store",
           credentials: "same-origin",
         });
-        const payload = (await response.json()) as {
+        const payload = await readJson<{
           authed?: boolean;
           passcodeSource?: PasscodeSource;
-        };
+        }>(response);
         if (!active) return;
         if (payload.passcodeSource) setPasscodeSource(payload.passcodeSource);
         if (payload.authed) await loadConfig();
@@ -192,11 +220,13 @@ export function AdminConsole() {
         credentials: "same-origin",
         body: JSON.stringify({ passcode: passcode.trim() }),
       });
-      const payload = (await response.json()) as {
+      const payload = await readJson<{
         error?: string;
         passcodeSource?: PasscodeSource;
-      };
-      if (!response.ok) throw new Error(payload.error ?? "Admin access denied.");
+      }>(response);
+      if (!response.ok) {
+        throw new Error(failureMessage(response, payload, "Admin access denied."));
+      }
       if (payload.passcodeSource) setPasscodeSource(payload.passcodeSource);
       await loadConfig();
       setPasscode("");
@@ -219,12 +249,14 @@ export function AdminConsole() {
         credentials: "same-origin",
         body: JSON.stringify(config),
       });
-      const payload = (await response.json()) as {
+      const payload = await readJson<{
         config?: unknown;
         error?: string;
         passcodeSource?: PasscodeSource;
-      };
-      if (!response.ok) throw new Error(payload.error ?? "Could not save configuration.");
+      }>(response);
+      if (!response.ok) {
+        throw new Error(failureMessage(response, payload, "Could not save configuration."));
+      }
       setConfig(normalizeAppConfig(payload.config));
       setDirty(false);
       await refresh();
@@ -265,11 +297,15 @@ export function AdminConsole() {
         credentials: "same-origin",
         body: JSON.stringify({ current: currentPasscode, next: nextPasscode }),
       });
-      const payload = (await response.json()) as {
+      const payload = await readJson<{
         error?: string;
         passcodeSource?: PasscodeSource;
-      };
-      if (!response.ok) throw new Error(payload.error ?? "Could not change the passcode.");
+      }>(response);
+      if (!response.ok) {
+        throw new Error(
+          failureMessage(response, payload, "Could not change the passcode."),
+        );
+      }
       if (payload.passcodeSource) setPasscodeSource(payload.passcodeSource);
       setCurrentPasscode("");
       setNextPasscode("");

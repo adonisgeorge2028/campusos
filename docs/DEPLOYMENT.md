@@ -131,7 +131,7 @@ secure origin, so the install button works locally in a production build
 | --- | --- |
 | Transport | HSTS in production (`max-age=31536000; includeSubDomains`). |
 | Headers | CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, Referrer Policy, Permissions Policy, COOP, CORP. |
-| Owner console | Secret URL, HttpOnly + SameSite=Strict cookie, timing-safe comparison, 8-hour session, rate-limited login, passcode stored as a scrypt hash after rotation. |
+| Owner console | Secret URL, HttpOnly + SameSite=Strict cookie, timing-safe comparison, 8-hour session, rate-limited login, passcode stored as a salted scrypt hash. Rotations persist to a service-role-only Supabase row, with a local file fallback. |
 | Rate limits | Shared Postgres counter, hashed client keys, 5 reports / 10 min and 5 failed logins / 10 min. |
 | Data | RLS on every table; `app_config`, `reports`, and `rate_limits` have no client policy; service key is server-only. |
 | Indexing | `/ops/*` is `noindex, nofollow, noarchive` and `no-store`. Legacy `/admin` returns 404. |
@@ -150,7 +150,9 @@ middleware and every render. If you use a custom Supabase domain, add it to
   if your policy says so; there is no automatic deletion.
 - Watch the Supabase logs for `permission denied` or rate-limit RPC errors.
 - Rotate `SUPABASE_SERVICE_ROLE_KEY` if it is ever pasted into chat, a ticket, or
-  a client bundle. Rotate `ADMIN_PASSCODE` from the console after staff changes.
+  a client bundle. Rotate the console passcode from inside the console after
+  staff changes: the stored hash then overrides `ADMIN_PASSCODE`, so update or
+  remove the environment variable afterward to avoid confusion.
 - Keep `ADMIN_URL_KEY` private. Changing it invalidates old bookmarks but not
   the passcode.
 - Test the installed app after each deploy: the service worker updates on the
