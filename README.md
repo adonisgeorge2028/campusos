@@ -269,9 +269,10 @@ check fails.
 
 ### Deploying
 
-See `docs/DEPLOYMENT.md` for the production checklist: Vercel environment
-variables, Supabase auth URLs, security headers, install instructions for macOS
-and Android, and the post-deploy verification commands.
+For a step-by-step launch with no jargon, follow `docs/LAUNCH.md`. The full
+production checklist — Vercel environment variables, Supabase auth URLs, security
+headers, install instructions for macOS and Android, and post-deploy verification
+commands — is in `docs/DEPLOYMENT.md`.
 
 ---
 
