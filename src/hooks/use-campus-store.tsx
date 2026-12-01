@@ -32,13 +32,41 @@ import type {
   TaskInput,
 } from "@/types";
 import { repositoryFor, LOCAL_USER_ID } from "@/lib/services/repository";
-import { createSeedData, emptyData, getDefaultSettings } from "@/lib/seed";
+import {
+  createBlankWorkspace,
+  createSeedData,
+  emptyData,
+  getDefaultSettings,
+} from "@/lib/seed";
 import { FREE_ENTITLEMENTS, type AutomationEntitlements } from "@/lib/app-config";
 import { runAutomationEngine } from "@/lib/services/automation-engine";
 import { appDataSchema } from "@/lib/validation";
 import { addDays, startOfWeek, toISODate, todayISO, uid } from "@/lib/utils";
 import { useToast } from "@/components/providers/toast-provider";
 import { useAuth } from "@/components/providers/auth-provider";
+
+/**
+ * Pre-fill the first-run profile from the Supabase account so the student only
+ * has to add their study details.
+ */
+function profileSeedFromUser(
+  user: { email?: string | null; user_metadata?: Record<string, unknown> } | null,
+): { name: string; email: string } {
+  const email = user?.email ?? "";
+  const meta = user?.user_metadata ?? {};
+  const metaName =
+    typeof meta.full_name === "string"
+      ? meta.full_name
+      : typeof meta.name === "string"
+        ? meta.name
+        : "";
+  const fallbackName = email
+    .split("@")[0]
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    .trim();
+  return { name: metaName.trim() || fallbackName, email };
+}
 
 interface CampusActions {
   addTask: (input: TaskInput) => string;
@@ -89,6 +117,7 @@ interface CampusActions {
   clearReadNotifications: () => void;
 
   updateProfile: (profile: Profile) => void;
+  completeOnboarding: (profile: Profile) => void;
   updateAppearance: (patch: Partial<AppSettings["appearance"]>) => void;
   updateNotificationPrefs: (patch: Partial<AppSettings["notifications"]>) => void;
   upgradeToPro: () => void;
@@ -117,6 +146,8 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const dataRef = useRef<AppData | null>(null);
   const saveFailureRef = useRef(false);
   const saveBlockedRef = useRef(false);
+  /** JSON of the last loaded/persisted document, to skip redundant writes. */
+  const lastPersistedRef = useRef<string | null>(null);
 
   const activeRepository = useMemo(() => repositoryFor(auth.mode), [auth.mode]);
   const activeUserId = auth.mode === "cloud" && auth.user ? auth.user.id : LOCAL_USER_ID;
@@ -129,6 +160,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     setReady(false);
     saveFailureRef.current = false;
     saveBlockedRef.current = false;
+    lastPersistedRef.current = null;
 
     if (!auth.ready) return;
     if (cloudWaitingForUser) {
@@ -139,11 +171,17 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       try {
         let loaded = await activeRepository.load(activeUserId);
         if (!loaded) {
-          loaded = createSeedData();
+          // A fresh cloud account starts clean and sees the profile setup
+          // screen. The local demo keeps its sample workspace.
+          loaded =
+            auth.mode === "cloud"
+              ? createBlankWorkspace(profileSeedFromUser(auth.user))
+              : createSeedData();
           await activeRepository.save(activeUserId, loaded);
         }
         if (!cancelled) {
           dataRef.current = loaded;
+          lastPersistedRef.current = JSON.stringify(loaded);
           setData(loaded);
           setReady(true);
         }
@@ -153,6 +191,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           saveBlockedRef.current = true;
           dataRef.current = fallback;
+          lastPersistedRef.current = JSON.stringify(fallback);
           setData(fallback);
           setReady(true);
           setLoadError(
@@ -169,9 +208,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   }, [auth.ready, auth.mode, auth.user?.id, activeRepository, activeUserId, cloudWaitingForUser]);
 
   // Persist after hydration. The repository is the only module that touches
-  // localStorage or Supabase, keeping storage concerns contained.
+  // localStorage or Supabase, keeping storage concerns contained. Comparing
+  // with the last persisted document keeps an idle second tab from re-saving
+  // the copy it loaded and overwriting newer changes from another tab.
   useEffect(() => {
     if (!ready || !data || cloudWaitingForUser || saveBlockedRef.current) return;
+    const serialized = JSON.stringify(data);
+    if (serialized === lastPersistedRef.current) return;
+    lastPersistedRef.current = serialized;
     dataRef.current = data;
     activeRepository.save(activeUserId, data).catch((error: unknown) => {
       if (!saveFailureRef.current) {
@@ -582,6 +626,16 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           settings: { ...current.settings, profile },
         }));
       },
+      completeOnboarding: (profile) => {
+        mutate((current) => ({
+          ...current,
+          settings: {
+            ...current.settings,
+            profile,
+            onboardingComplete: true,
+          },
+        }));
+      },
       updateAppearance: (patch) => {
         mutate((current) => ({
           ...current,
@@ -630,6 +684,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         const next = createSeedData();
         await activeRepository.save(activeUserId, next);
         dataRef.current = next;
+        lastPersistedRef.current = JSON.stringify(next);
         setData(next);
       },
       clearWorkspace: async () => {
@@ -642,6 +697,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         };
         await activeRepository.save(activeUserId, next);
         dataRef.current = next;
+        lastPersistedRef.current = JSON.stringify(next);
         setData(next);
       },
       importData: (raw) => {

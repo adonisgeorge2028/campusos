@@ -598,8 +598,9 @@ export function SettingsView() {
             </div>
 
             <p className="text-[9.5px] leading-relaxed text-faint">
-              Cloud mode is optional. Local mode keeps working without an account; switching modes
-              does not merge the two workspaces automatically.
+              Cloud mode syncs your workspace across devices. Without Supabase values the app
+              falls back to a browser-only workspace, and switching modes does not merge the two
+              automatically.
             </p>
           </div>
         </Card>

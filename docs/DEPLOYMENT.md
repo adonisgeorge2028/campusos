@@ -77,9 +77,10 @@ it created.
 7. In **Authentication → Providers → Email**, decide whether sign-ups must
    confirm their address. Disable confirmation for instant onboarding; leave it
    on for public launches.
-8. Open `/login` on the deployed site and create a real account. Confirm that a
-   task survives a reload, then sign in as a second user and confirm the
-   workspace is empty.
+8. Open `/login` on the deployed site and create a real account. Confirm the
+   first-run profile screen appears, then that the dashboard has zero tasks and
+   events and a task survives a reload. Sign in as a second user and confirm the
+   workspace is empty too.
 
 The owner console is at `https://your-domain.example/ops/<ADMIN_URL_KEY>`. It is
 not linked from the app, `/admin` returns 404, and the route sends

@@ -20,6 +20,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { LogoMark } from "@/components/layout/logo-mark";
+import { FirstRunSetup } from "@/components/onboarding/first-run";
 
 function WorkspaceSkeleton() {
   return (
@@ -219,6 +220,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (auth.mode === "cloud" && auth.ready && !auth.user) return <WorkspaceSkeleton />;
   if (!ready || !data) return <WorkspaceSkeleton />;
+
+  if (data.settings.onboardingComplete === false) return <FirstRunSetup />;
 
   const routeFeatureKey = featureForPath(pathname);
   const lockedFeature =

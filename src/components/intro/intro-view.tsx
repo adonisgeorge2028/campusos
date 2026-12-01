@@ -339,18 +339,18 @@ export function IntroView() {
             Privacy
           </p>
           <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.035em] text-fg">
-            Works without an account
+            Fast, private, installable
           </h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-line/[0.07] bg-white/[0.015] p-5">
               <div className="flex items-center gap-2">
                 <HardDrive className="h-4 w-4 text-accent" />
-                <h3 className="text-[12.5px] font-semibold text-fg">Local demo mode</h3>
-                <Badge variant="outline">Default</Badge>
+                <h3 className="text-[12.5px] font-semibold text-fg">Local-first workspace</h3>
+                <Badge variant="outline">No keys</Badge>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                With no environment values, everything is stored in this browser. The app
-                still works; nothing leaves the device.
+                Without environment values the app stores everything in this browser. It
+                still works offline after the first load; nothing leaves the device.
               </p>
               <ul className="mt-3 space-y-1.5">
                 {["No sign-up", "No API keys", "Export and import a backup"].map((item) => (
@@ -412,8 +412,8 @@ export function IntroView() {
                 Ready to open it?
               </h2>
               <p className="mt-1 max-w-xl text-[11.5px] leading-relaxed text-muted">
-                The workspace starts in local demo mode with sample data. You can reset it
-                at any time from Settings.
+                Create a free account and your workspace opens empty, ready for your
+                first task, class, and event.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

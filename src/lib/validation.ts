@@ -154,8 +154,21 @@ export const profileSchema = z.object({
   year: z.string().trim().max(40),
 });
 
+/**
+ * Persisted profiles may be blank: a new account starts with an empty profile
+ * and fills it in through the first-run screen. The stricter `profileSchema`
+ * above is still used by the settings form before saving.
+ */
+const storedProfileSchema = z.object({
+  name: z.string().max(80).default(""),
+  email: z.string().max(200).default(""),
+  university: z.string().max(120).default(""),
+  major: z.string().max(120).default(""),
+  year: z.string().max(40).default(""),
+});
+
 export const settingsSchema = z.object({
-  profile: profileSchema,
+  profile: storedProfileSchema,
   appearance: z.object({
     theme: z.enum(["dark", "midnight", "light", "sand"]),
     accent: z.enum(["iris", "sky", "mint", "ember", "rose"]),
@@ -173,6 +186,8 @@ export const settingsSchema = z.object({
       activatedAt: z.string().nullable(),
     })
     .default({ tier: "free", activatedAt: null }),
+  /** Absent for workspaces created before the first-run screen existed. */
+  onboardingComplete: z.boolean().optional(),
 });
 
 export const appDataSchema = z

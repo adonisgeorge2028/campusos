@@ -699,11 +699,8 @@ export interface Project {
 
   <h2>Settings, plan, and the whole document</h2>
   <figure class="code">
-<figcaption>PlanSettings, AppSettings, and AppData <span>src/types/index.ts:191–240</span></figcaption>
-<pre>export type AccentKey = &quot;iris&quot; | &quot;sky&quot; | &quot;mint&quot; | &quot;ember&quot; | &quot;rose&quot;;
-export type PlanTier = &quot;free&quot; | &quot;pro&quot;;
-
-export interface PlanSettings {
+<figcaption>PlanSettings, AppSettings, and AppData <span>src/types/index.ts:194–243</span></figcaption>
+<pre>export interface PlanSettings {
   tier: PlanTier;
   /** ISO datetime when Pro was activated, or null on the free plan. */
   activatedAt: string | null;
@@ -735,6 +732,8 @@ export interface AppSettings {
   appearance: AppearanceSettings;
   notifications: NotificationSettings;
   plan: PlanSettings;
+  /** Absent means an existing workspace; false shows the first-run setup. */
+  onboardingComplete?: boolean;
 }
 
 export interface AppData {
@@ -788,7 +787,7 @@ const isoTime = z
 
   <h2>Entity and document schemas</h2>
   <figure class="code">
-<figcaption>Automation, settings, and the AppData document <span>src/lib/validation.ts:114–192</span></figcaption>
+<figcaption>Automation, settings, and the AppData document <span>src/lib/validation.ts:114–211</span></figcaption>
 <pre>export const automationSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -832,8 +831,21 @@ export const profileSchema = z.object({
   year: z.string().trim().max(40),
 });
 
+/**
+ * Persisted profiles may be blank: a new account starts with an empty profile
+ * and fills it in through the first-run screen. The stricter `profileSchema`
+ * above is still used by the settings form before saving.
+ */
+const storedProfileSchema = z.object({
+  name: z.string().max(80).default(&quot;&quot;),
+  email: z.string().max(200).default(&quot;&quot;),
+  university: z.string().max(120).default(&quot;&quot;),
+  major: z.string().max(120).default(&quot;&quot;),
+  year: z.string().max(40).default(&quot;&quot;),
+});
+
 export const settingsSchema = z.object({
-  profile: profileSchema,
+  profile: storedProfileSchema,
   appearance: z.object({
     theme: z.enum([&quot;dark&quot;, &quot;midnight&quot;, &quot;light&quot;, &quot;sand&quot;]),
     accent: z.enum([&quot;iris&quot;, &quot;sky&quot;, &quot;mint&quot;, &quot;ember&quot;, &quot;rose&quot;]),
@@ -851,6 +863,8 @@ export const settingsSchema = z.object({
       activatedAt: z.string().nullable(),
     })
     .default({ tier: &quot;free&quot;, activatedAt: null }),
+  /** Absent for workspaces created before the first-run screen existed. */
+  onboardingComplete: z.boolean().optional(),
 });
 
 export const appDataSchema = z
@@ -867,7 +881,11 @@ export const appDataSchema = z
     notifications: z.array(notificationSchema).default([]),
     settings: settingsSchema,
   })
-  .passthrough();</pre>
+  .passthrough();
+
+// ---------------------------------------------------------------------------
+// Form schemas — forms keep nullable values in state, then parse before saving.
+// ---------------------------------------------------------------------------</pre>
 </figure>
   <p>Two details are worth studying:</p>
   <ul>
@@ -1090,36 +1108,24 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
 
   <h2>Choosing the repository and user</h2>
   <figure class="code">
-<figcaption>Auth-aware repository selection <span>src/hooks/use-campus-store.tsx:108–122</span></figcaption>
-<pre>
-const CampusContext = createContext&lt;CampusContextValue | null&gt;(null);
-
-export function CampusProvider({ children }: { children: React.ReactNode }) {
-  const toast = useToast();
-  const auth = useAuth();
-  const [data, setData] = useState&lt;AppData | null&gt;(null);
-  const [ready, setReady] = useState(false);
-  const [loadError, setLoadError] = useState&lt;string | null&gt;(null);
-  const dataRef = useRef&lt;AppData | null&gt;(null);
-  const saveFailureRef = useRef(false);
-  const saveBlockedRef = useRef(false);
-
-  const activeRepository = useMemo(() =&gt; repositoryFor(auth.mode), [auth.mode]);
-  const activeUserId = auth.mode === &quot;cloud&quot; &amp;&amp; auth.user ? auth.user.id : LOCAL_USER_ID;</pre>
+<figcaption>Auth-aware repository selection <span>src/hooks/use-campus-store.tsx:152–154</span></figcaption>
+<pre>  const activeRepository = useMemo(() =&gt; repositoryFor(auth.mode), [auth.mode]);
+  const activeUserId = auth.mode === &quot;cloud&quot; &amp;&amp; auth.user ? auth.user.id : LOCAL_USER_ID;
+  const cloudWaitingForUser = auth.mode === &quot;cloud&quot; &amp;&amp; !auth.user;</pre>
 </figure>
   <p>This is the seam between auth and data. In local mode the user id is the constant <code>local-user</code>. In cloud mode it is the Supabase user id. If cloud mode is selected but no session exists yet, the provider waits instead of loading the wrong workspace.</p>
 
   <h2>Loading and saving</h2>
   <figure class="code">
-<figcaption>Hydration, fallback, and persistence <span>src/hooks/use-campus-store.tsx:124–200</span></figcaption>
-<pre>
-  useEffect(() =&gt; {
+<figcaption>Hydration, fallback, and persistence <span>src/hooks/use-campus-store.tsx:156–229</span></figcaption>
+<pre>  useEffect(() =&gt; {
     let cancelled = false;
     dataRef.current = null;
     setData(null);
     setReady(false);
     saveFailureRef.current = false;
     saveBlockedRef.current = false;
+    lastPersistedRef.current = null;
 
     if (!auth.ready) return;
     if (cloudWaitingForUser) {
@@ -1130,11 +1136,17 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       try {
         let loaded = await activeRepository.load(activeUserId);
         if (!loaded) {
-          loaded = createSeedData();
+          // A fresh cloud account starts clean and sees the profile setup
+          // screen. The local demo keeps its sample workspace.
+          loaded =
+            auth.mode === &quot;cloud&quot;
+              ? createBlankWorkspace(profileSeedFromUser(auth.user))
+              : createSeedData();
           await activeRepository.save(activeUserId, loaded);
         }
         if (!cancelled) {
           dataRef.current = loaded;
+          lastPersistedRef.current = JSON.stringify(loaded);
           setData(loaded);
           setReady(true);
         }
@@ -1144,6 +1156,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           saveBlockedRef.current = true;
           dataRef.current = fallback;
+          lastPersistedRef.current = JSON.stringify(fallback);
           setData(fallback);
           setReady(true);
           setLoadError(
@@ -1160,9 +1173,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   }, [auth.ready, auth.mode, auth.user?.id, activeRepository, activeUserId, cloudWaitingForUser]);
 
   // Persist after hydration. The repository is the only module that touches
-  // localStorage or Supabase, keeping storage concerns contained.
+  // localStorage or Supabase, keeping storage concerns contained. Comparing
+  // with the last persisted document keeps an idle second tab from re-saving
+  // the copy it loaded and overwriting newer changes from another tab.
   useEffect(() =&gt; {
     if (!ready || !data || cloudWaitingForUser || saveBlockedRef.current) return;
+    const serialized = JSON.stringify(data);
+    if (serialized === lastPersistedRef.current) return;
+    lastPersistedRef.current = serialized;
     dataRef.current = data;
     activeRepository.save(activeUserId, data).catch((error: unknown) =&gt; {
       if (!saveFailureRef.current) {
@@ -1173,22 +1191,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         );
       }
     });
-  }, [data, ready, toast, activeRepository, activeUserId, cloudWaitingForUser]);
-
-  const mutate = useCallback((updater: (current: AppData) =&gt; AppData) =&gt; {
-    setData((current) =&gt; {
-      if (!current) return current;
-      const next = updater(current);
-      dataRef.current = next;
-      return next;
-    });
-  }, []);
-
-  const actions = useMemo&lt;CampusActions&gt;(() =&gt; {
-    const now = () =&gt; new Date().toISOString();
-
-    return {
-      addTask: (input) =&gt; {</pre>
+  }, [data, ready, toast, activeRepository, activeUserId, cloudWaitingForUser]);</pre>
 </figure>
   <p>Several production-minded details are packed into this effect:</p>
   <ul>
@@ -1200,24 +1203,27 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
 
   <h2>The mutation helper</h2>
   <figure class="code">
-<figcaption>The single immutable update path <span>src/hooks/use-campus-store.tsx:186–194</span></figcaption>
-<pre>
-  const mutate = useCallback((updater: (current: AppData) =&gt; AppData) =&gt; {
+<figcaption>The single immutable update path <span>src/hooks/use-campus-store.tsx:231–243</span></figcaption>
+<pre>  const mutate = useCallback((updater: (current: AppData) =&gt; AppData) =&gt; {
     setData((current) =&gt; {
       if (!current) return current;
       const next = updater(current);
       dataRef.current = next;
       return next;
     });
-  }, []);</pre>
+  }, []);
+
+  const actions = useMemo&lt;CampusActions&gt;(() =&gt; {
+    const now = () =&gt; new Date().toISOString();
+
+    return {</pre>
 </figure>
   <p><code>dataRef</code> is a synchronous mirror of the latest state. Why keep both? Because actions and the automation engine often need the current document immediately, before React has committed a render. <code>dataRef.current</code> gives them that without waiting for a render cycle.</p>
 
   <h2>An action in full: create a task</h2>
   <figure class="code">
-<figcaption>addTask <span>src/hooks/use-campus-store.tsx:199–212</span></figcaption>
-<pre>    return {
-      addTask: (input) =&gt; {
+<figcaption>addTask <span>src/hooks/use-campus-store.tsx:244–255</span></figcaption>
+<pre>      addTask: (input) =&gt; {
         const id = uid(&quot;task&quot;);
         const task: Task = {
           ...input,
@@ -1228,8 +1234,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         };
         mutate((current) =&gt; ({ ...current, tasks: [task, ...current.tasks] }));
         return id;
-      },
-      updateTask: (id, patch) =&gt; {</pre>
+      },</pre>
 </figure>
   <p>Notice the separation of concerns: the action owns identity, timestamps, and defaults; the caller owns the user-supplied fields. <code>TaskInput</code> already excludes the fields the action adds, so TypeScript enforces the split.</p>
 
@@ -2170,7 +2175,7 @@ export function useAuth(): AuthContextValue {
   <p class="lead">The plan is stored inside the user's settings, so it travels with the workspace. The pricing and limits are stored in product config, so they can change without a deploy.</p>
 
   <figure class="code">
-<figcaption>PlanTier and PlanSettings <span>src/types/index.ts:192–199</span></figcaption>
+<figcaption>PlanTier and PlanSettings <span>src/types/index.ts:192–198</span></figcaption>
 <pre>export type PlanTier = &quot;free&quot; | &quot;pro&quot;;
 
 export interface PlanSettings {
@@ -2219,9 +2224,8 @@ export interface PlanSettings {
 
   <h2>The store gate</h2>
   <figure class="code">
-<figcaption>addAutomation and runAutomations <span>src/hooks/use-campus-store.tsx:485–533</span></figcaption>
-<pre>
-      addAutomation: (input, entitlements = FREE_ENTITLEMENTS) =&gt; {
+<figcaption>addAutomation and runAutomations <span>src/hooks/use-campus-store.tsx:530–583</span></figcaption>
+<pre>      addAutomation: (input, entitlements = FREE_ENTITLEMENTS) =&gt; {
         const current = dataRef.current;
         if (!current) return null;
         if (!entitlements.enabled) return null;
@@ -2268,7 +2272,13 @@ export interface PlanSettings {
       runAutomations: (manual = false) =&gt; {
         const current = dataRef.current;
         if (!current) return { fired: 0, changed: false };
-        const result = runAutomationEngine(current, { manual });</pre>
+        const result = runAutomationEngine(current, { manual });
+        if (result.changed) {
+          dataRef.current = result.data;
+          setData(result.data);
+        }
+        return { fired: result.fired, changed: result.changed };
+      },</pre>
 </figure>
   <p>The store checks the plan before creating a rule. It uses <code>dataRef.current</code>, not a React state variable, so the check sees the latest document even if a render is pending. The caller passes the configured limit; the store does not import the config provider.</p>
   <p>Notice that the store rejects four separate things on the free plan: the rule count, the <code>complete_project</code> action, the two Pro triggers, and any priority or subject filter. The form checks the same conditions for a better message, but the store check is what actually protects the document if a caller skips the form.</p>
@@ -3924,16 +3934,8 @@ export const ACTION_LABELS: Record&lt;Automation[&quot;action&quot;], string&gt;
   <p class="lead">CampusOS does not pretend to run in the background. The automation effect runs in the browser, after a debounce, and only when data the rules inspect changes.</p>
 
   <figure class="code">
-<figcaption>The debounced automation pass <span>src/hooks/use-campus-store.tsx:668–690</span></figcaption>
-<pre>        setData(next);
-        return { ok: true };
-      },
-    };
-  }, [mutate, activeRepository, activeUserId]);
-
-  // Foreground automation pass. Debounced, deduplicated, and only triggered by
-  // data the rules actually inspect. It never claims to run in the background.
-  useEffect(() =&gt; {
+<figcaption>The debounced automation pass <span>src/hooks/use-campus-store.tsx:732–754</span></figcaption>
+<pre>  useEffect(() =&gt; {
     if (!ready) return;
     const timer = setTimeout(() =&gt; {
       const current = dataRef.current;
@@ -3947,7 +3949,15 @@ export const ACTION_LABELS: Record&lt;Automation[&quot;action&quot;], string&gt;
     return () =&gt; clearTimeout(timer);
   }, [
     ready,
-    data?.tasks,</pre>
+    data?.tasks,
+    data?.events,
+    data?.projects,
+    data?.automations,
+    data?.settings.notifications.automationAlerts,
+  ]);
+
+  // Lightweight reminder pass for the notification preferences. Like the
+  // automation engine, this only runs in the foreground and deduplicates by a</pre>
 </figure>
   <p>The dependency list is intentional. It watches tasks, events, projects, automations, and the automation-alert preference. It does not watch notes, resources, or profile changes, because no rule reads them. That reduces unnecessary evaluations.</p>
 
@@ -4365,7 +4375,7 @@ export function Modal({
   <p class="lead">The shell is the composition root for the workspace. It applies the theme, guards cloud routes, renders the sidebar and topbar, and shows global notices.</p>
 
   <figure class="code">
-<figcaption>Loading, plan-gate, and coming-soon states <span>src/components/layout/app-shell.tsx:24–118</span></figcaption>
+<figcaption>Loading, plan-gate, and coming-soon states <span>src/components/layout/app-shell.tsx:25–119</span></figcaption>
 <pre>function WorkspaceSkeleton() {
   return (
     &lt;div className=&quot;relative z-10 flex min-h-dvh flex-col items-center justify-center gap-5 px-6&quot;&gt;
@@ -4473,8 +4483,9 @@ function TabMaintenance({ tab }: { tab: MaintenanceTabDefinition }) {
   </ol>
 
   <figure class="code">
-<figcaption>Global maintenance and the per-tab gate <span>src/components/layout/app-shell.tsx:197–232</span></figcaption>
-<pre>
+<figcaption>Global maintenance and the per-tab gate <span>src/components/layout/app-shell.tsx:197–233</span></figcaption>
+<pre>  if (isBareRoute) return &lt;&gt;{children}&lt;/&gt;;
+
   if (config.maintenanceMode) {
     return (
       &lt;div className=&quot;relative z-10 flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center&quot;&gt;
@@ -4500,6 +4511,8 @@ function TabMaintenance({ tab }: { tab: MaintenanceTabDefinition }) {
   if (auth.mode === &quot;cloud&quot; &amp;&amp; auth.ready &amp;&amp; !auth.user) return &lt;WorkspaceSkeleton /&gt;;
   if (!ready || !data) return &lt;WorkspaceSkeleton /&gt;;
 
+  if (data.settings.onboardingComplete === false) return &lt;FirstRunSetup /&gt;;
+
   const routeFeatureKey = featureForPath(pathname);
   const lockedFeature =
     routeFeatureKey &amp;&amp;
@@ -4507,9 +4520,7 @@ function TabMaintenance({ tab }: { tab: MaintenanceTabDefinition }) {
       ? FEATURE_DEFINITIONS.find((feature) =&gt; feature.key === routeFeatureKey) ?? null
       : null;
   const routeTab = tabForPath(pathname);
-  const tabPaused = routeTab ? config.maintenanceTabs[routeTab.key] : false;
-
-  return (</pre>
+  const tabPaused = routeTab ? config.maintenanceTabs[routeTab.key] : false;</pre>
 </figure>
   <p><code>tabForPath</code> turns the current path into a known tab, and <code>maintenanceTabs</code> decides whether that tab is paused. The sidebar uses the same helper to add a small warning dot and a “Soon” label, so navigation tells the truth before a user clicks. Because the check lives in the shell rather than in ten page components, an owner can pause any tab without a code change or redeploy.</p>
 

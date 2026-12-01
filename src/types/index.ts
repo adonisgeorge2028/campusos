@@ -223,6 +223,8 @@ export interface AppSettings {
   appearance: AppearanceSettings;
   notifications: NotificationSettings;
   plan: PlanSettings;
+  /** Absent means an existing workspace; false shows the first-run setup. */
+  onboardingComplete?: boolean;
 }
 
 export interface AppData {

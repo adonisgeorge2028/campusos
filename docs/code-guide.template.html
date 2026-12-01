@@ -626,7 +626,7 @@ docs/                      Generated guide and PDF</div>
   <p>Milestones are stored inside the project rather than in a separate table. For a single-user document store this keeps reads simple. The trade-off is that querying “all milestones due this week” requires loading projects and flattening them in memory. The normalized SQL schema shows the alternative.</p>
 
   <h2>Settings, plan, and the whole document</h2>
-  <!--CODE src/types/index.ts 191 240 "PlanSettings, AppSettings, and AppData"-->
+  <!--CODE src/types/index.ts 194 243 "PlanSettings, AppSettings, and AppData"-->
   <p><code>AppData</code> is deliberately a single root object. The repository saves it as one JSONB document in Supabase. That makes the local and cloud shapes identical and avoids a large mapping layer. The normalized tables in <code>schema.sql</code> remain available for reporting or a later migration.</p>
 
   <div class="callout">
@@ -650,7 +650,7 @@ docs/                      Generated guide and PDF</div>
   <p>Dates are stored as <code>YYYY-MM-DD</code> strings, not JavaScript <code>Date</code> objects. That avoids timezone drift when a task is due “on November 30” regardless of where the user is. Timestamps are full ISO strings because they represent an instant.</p>
 
   <h2>Entity and document schemas</h2>
-  <!--CODE src/lib/validation.ts 114 192 "Automation, settings, and the AppData document"-->
+  <!--CODE src/lib/validation.ts 114 211 "Automation, settings, and the AppData document"-->
   <p>Two details are worth studying:</p>
   <ul>
     <li><code>automationSchema</code> constrains <code>days</code> to 0–60 and priority to a closed enum. Invalid rules cannot enter the system through an import.</li>
@@ -735,11 +735,11 @@ docs/                      Generated guide and PDF</div>
   <p class="lead">One provider owns the entire workspace. It exposes <code>data</code>, <code>ready</code>, <code>loadError</code>, and an <code>actions</code> object. Components never mutate state directly.</p>
 
   <h2>Choosing the repository and user</h2>
-  <!--CODE src/hooks/use-campus-store.tsx 108 122 "Auth-aware repository selection"-->
+  <!--CODE src/hooks/use-campus-store.tsx 152 154 "Auth-aware repository selection"-->
   <p>This is the seam between auth and data. In local mode the user id is the constant <code>local-user</code>. In cloud mode it is the Supabase user id. If cloud mode is selected but no session exists yet, the provider waits instead of loading the wrong workspace.</p>
 
   <h2>Loading and saving</h2>
-  <!--CODE src/hooks/use-campus-store.tsx 124 200 "Hydration, fallback, and persistence"-->
+  <!--CODE src/hooks/use-campus-store.tsx 156 229 "Hydration, fallback, and persistence"-->
   <p>Several production-minded details are packed into this effect:</p>
   <ul>
     <li><strong>Cancellation.</strong> The <code>cancelled</code> flag prevents a late async result from writing into an unmounted or re-keyed provider.</li>
@@ -749,11 +749,11 @@ docs/                      Generated guide and PDF</div>
   </ul>
 
   <h2>The mutation helper</h2>
-  <!--CODE src/hooks/use-campus-store.tsx 186 194 "The single immutable update path"-->
+  <!--CODE src/hooks/use-campus-store.tsx 231 243 "The single immutable update path"-->
   <p><code>dataRef</code> is a synchronous mirror of the latest state. Why keep both? Because actions and the automation engine often need the current document immediately, before React has committed a render. <code>dataRef.current</code> gives them that without waiting for a render cycle.</p>
 
   <h2>An action in full: create a task</h2>
-  <!--CODE src/hooks/use-campus-store.tsx 199 212 "addTask"-->
+  <!--CODE src/hooks/use-campus-store.tsx 244 255 "addTask"-->
   <p>Notice the separation of concerns: the action owns identity, timestamps, and defaults; the caller owns the user-supplied fields. <code>TaskInput</code> already excludes the fields the action adds, so TypeScript enforces the split.</p>
 
   <div class="callout good">
@@ -965,7 +965,7 @@ docs/                      Generated guide and PDF</div>
 
   <p class="lead">The plan is stored inside the user's settings, so it travels with the workspace. The pricing and limits are stored in product config, so they can change without a deploy.</p>
 
-  <!--CODE src/types/index.ts 192 199 "PlanTier and PlanSettings"-->
+  <!--CODE src/types/index.ts 192 198 "PlanTier and PlanSettings"-->
   <p>A plan has only two fields: the tier and the activation timestamp. Keeping it small makes migration easy. A production entitlement would add a license id, provider customer id, renewal date, and server-verified status.</p>
 
   <h2>Defaults and migration</h2>
@@ -1005,7 +1005,7 @@ docs/                      Generated guide and PDF</div>
   <p class="lead">Gating happens in three places: the store (the last line of defense), the automation form (the main UX), and the automations list (limits, toggles, history).</p>
 
   <h2>The store gate</h2>
-  <!--CODE src/hooks/use-campus-store.tsx 485 533 "addAutomation and runAutomations"-->
+  <!--CODE src/hooks/use-campus-store.tsx 530 583 "addAutomation and runAutomations"-->
   <p>The store checks the plan before creating a rule. It uses <code>dataRef.current</code>, not a React state variable, so the check sees the latest document even if a render is pending. The caller passes the configured limit; the store does not import the config provider.</p>
   <p>Notice that the store rejects four separate things on the free plan: the rule count, the <code>complete_project</code> action, the two Pro triggers, and any priority or subject filter. The form checks the same conditions for a better message, but the store check is what actually protects the document if a caller skips the form.</p>
 
@@ -1221,7 +1221,7 @@ docs/                      Generated guide and PDF</div>
 
   <p class="lead">CampusOS does not pretend to run in the background. The automation effect runs in the browser, after a debounce, and only when data the rules inspect changes.</p>
 
-  <!--CODE src/hooks/use-campus-store.tsx 668 690 "The debounced automation pass"-->
+  <!--CODE src/hooks/use-campus-store.tsx 732 754 "The debounced automation pass"-->
   <p>The dependency list is intentional. It watches tasks, events, projects, automations, and the automation-alert preference. It does not watch notes, resources, or profile changes, because no rule reads them. That reduces unnecessary evaluations.</p>
 
   <h2>The reminder pass</h2>
@@ -1352,7 +1352,7 @@ docs/                      Generated guide and PDF</div>
 
   <p class="lead">The shell is the composition root for the workspace. It applies the theme, guards cloud routes, renders the sidebar and topbar, and shows global notices.</p>
 
-  <!--CODE src/components/layout/app-shell.tsx 24 118 "Loading, plan-gate, and coming-soon states"-->
+  <!--CODE src/components/layout/app-shell.tsx 25 119 "Loading, plan-gate, and coming-soon states"-->
   <p>The order of the early returns is the order of precedence:</p>
   <ol>
     <li><strong>Bare route.</strong> Login, the introduction, About, and the offline shell render without the workspace chrome.</li>
@@ -1363,7 +1363,7 @@ docs/                      Generated guide and PDF</div>
     <li><strong>Feature gate.</strong> A plan-disabled module shows the lock screen.</li>
   </ol>
 
-  <!--CODE src/components/layout/app-shell.tsx 197 232 "Global maintenance and the per-tab gate"-->
+  <!--CODE src/components/layout/app-shell.tsx 197 233 "Global maintenance and the per-tab gate"-->
   <p><code>tabForPath</code> turns the current path into a known tab, and <code>maintenanceTabs</code> decides whether that tab is paused. The sidebar uses the same helper to add a small warning dot and a “Soon” label, so navigation tells the truth before a user clicks. Because the check lives in the shell rather than in ten page components, an owner can pause any tab without a code change or redeploy.</p>
 
   <p>The announcement banner is rendered inside the main content and can be dismissed. Dismissal resets on route change, so a user sees a new announcement again after navigating. That is a product choice; a persistent dismissal would need a stored flag.</p>

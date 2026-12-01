@@ -921,6 +921,30 @@ export function getDefaultSettings(): AppSettings {
   return structuredClone(DEFAULT_SETTINGS);
 }
 
+/**
+ * A brand-new cloud account: no sample tasks, events, subjects, or projects.
+ * `onboardingComplete: false` makes the app show the profile setup screen
+ * before the workspace.
+ */
+export function createBlankWorkspace(
+  profile: Partial<AppSettings["profile"]> = {},
+): AppData {
+  const data = emptyData();
+  data.settings = {
+    ...data.settings,
+    profile: {
+      name: "",
+      email: "",
+      university: "",
+      major: "",
+      year: "",
+      ...profile,
+    },
+    onboardingComplete: false,
+  };
+  return data;
+}
+
 export function emptyData(): AppData {
   return {
     version: DATA_VERSION,

@@ -114,7 +114,10 @@ breaks; the login page explains how to connect a project.
 - The browser client is created only when both public Supabase values exist.
 - A `workspaces` table stores one validated `AppData` JSON document per user.
 - Row Level Security scopes every row to `auth.uid()`.
-- Local demo mode remains available from the login page and Settings.
+- New accounts get a first-run profile screen and an empty workspace: no sample
+  tasks, events, subjects, or projects.
+- The local-first workspace still ships with sample data for offline demos;
+  existing local workspaces can connect an account from Settings.
 - If the cloud workspace cannot be read, the app shows a read-only demo and
   refuses to overwrite the server copy until it reconnects.
 
@@ -212,7 +215,7 @@ src/
     services/assistant.ts
     validation.ts          Zod schemas for every entity, form, and plan
     storage.ts             localStorage helpers
-    seed.ts                Relative-date demo data
+    seed.ts                Demo data and the empty new-account workspace
     markdown.ts            Sanitized Markdown renderer
   types/index.ts           Domain model
 supabase/schema.sql        Workspaces, app_config, normalized tables, RLS

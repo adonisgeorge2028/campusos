@@ -90,7 +90,7 @@ export default function LoginPage() {
           </h1>
           <p className="mt-1.5 max-w-sm text-[12px] leading-relaxed text-muted">
             {auth.configured
-              ? "Sign in to sync your workspace across devices, or continue in local demo mode."
+              ? "Sign in to sync your workspace across every device."
               : "Supabase is not configured yet. You can keep using the local-first workspace."}
           </p>
         </div>
@@ -192,22 +192,13 @@ export default function LoginPage() {
                   {tab === "signin" ? "Sign in" : "Create account"}
                   {!busy ? <ArrowRight className="h-4 w-4" /> : null}
                 </Button>
-              </form>
 
-              <div className="border-t border-line/[0.06] px-4 py-3">
-                <button
-                  type="button"
-                  onClick={useLocal}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-line/[0.08] bg-white/[0.02] px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:border-line/20 hover:text-fg"
-                >
-                  <HardDrive className="h-3.5 w-3.5" />
-                  Continue in local demo mode
-                </button>
-                <p className="mt-2 text-center text-[9.5px] leading-relaxed text-faint">
-                  Local mode keeps everything in this browser. You can connect an account later in
-                  Settings.
+                <p className="pt-0.5 text-center text-[9.5px] leading-relaxed text-faint">
+                  {tab === "signup"
+                    ? "We send a confirmation link to your email. Your workspace opens after you verify."
+                    : "Your workspace syncs across every device you sign in to."}
                 </p>
-              </div>
+              </form>
             </>
           ) : (
             <div className="space-y-4 p-4 sm:p-5">
