@@ -18,6 +18,8 @@ import {
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
+  Trash2,
+  Users,
   Wrench,
 } from "lucide-react";
 import type { AppConfig, FeatureKey, MaintenanceTabKey } from "@/lib/app-config";
@@ -34,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input, Textarea } from "@/components/ui/form";
+import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +74,14 @@ interface AdminReport {
   message: string;
   page: string;
   createdAt: string;
+}
+
+interface AdminAccount {
+  id: string;
+  email: string;
+  createdAt: string;
+  lastSignInAt: string | null;
+  confirmedAt: string | null;
 }
 
 const REPORT_LABELS: Record<string, string> = {
@@ -132,6 +143,15 @@ export function AdminConsole() {
   const [reportsBusy, setReportsBusy] = useState(false);
   const [reportsError, setReportsError] = useState<string | null>(null);
 
+  const [accounts, setAccounts] = useState<AdminAccount[]>([]);
+  const [accountsBusy, setAccountsBusy] = useState(false);
+  const [accountsError, setAccountsError] = useState<string | null>(null);
+  const [accountQuery, setAccountQuery] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<AdminAccount | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const loadReports = async () => {
     setReportsBusy(true);
     setReportsError(null);
@@ -154,6 +174,31 @@ export function AdminConsole() {
       );
     } finally {
       setReportsBusy(false);
+    }
+  };
+
+  const loadAccounts = async () => {
+    setAccountsBusy(true);
+    setAccountsError(null);
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const payload = await readJson<{
+        accounts?: AdminAccount[];
+        error?: string;
+      }>(response);
+      if (!response.ok) {
+        throw new Error(failureMessage(response, payload, "Could not read accounts."));
+      }
+      setAccounts(payload.accounts ?? []);
+    } catch (cause) {
+      setAccountsError(
+        cause instanceof Error ? cause.message : "Could not read accounts.",
+      );
+    } finally {
+      setAccountsBusy(false);
     }
   };
 
@@ -206,6 +251,7 @@ export function AdminConsole() {
   useEffect(() => {
     if (!authed) return;
     void loadReports();
+    void loadAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
 
@@ -317,6 +363,46 @@ export function AdminConsole() {
       );
     } finally {
       setPasswordBusy(false);
+    }
+  };
+
+  const openDeleteAccount = (account: AdminAccount) => {
+    setDeleteTarget(account);
+    setDeleteConfirm("");
+    setDeleteError(null);
+  };
+
+  const deleteSelectedAccount = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    if (deleteConfirm.trim().toLowerCase() !== deleteTarget.email.trim().toLowerCase()) {
+      setDeleteError("Type the account email exactly to confirm.");
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          userId: deleteTarget.id,
+          email: deleteTarget.email,
+        }),
+      });
+      const payload = await readJson<{ error?: string }>(response);
+      if (!response.ok) {
+        throw new Error(failureMessage(response, payload, "Could not delete the account."));
+      }
+      setAccounts((current) => current.filter((account) => account.id !== deleteTarget.id));
+      toast.success("Account deleted", `${deleteTarget.email} and their workspace were removed.`);
+      setDeleteTarget(null);
+    } catch (cause) {
+      setDeleteError(
+        cause instanceof Error ? cause.message : "Could not delete the account.",
+      );
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -445,6 +531,9 @@ export function AdminConsole() {
     (feature) => config.features[feature.key].pro,
   ).length;
   const pausedTabs = MAINTENANCE_TABS.filter((tab) => config.maintenanceTabs[tab.key]);
+  const filteredAccounts = accounts.filter((account) =>
+    account.email.toLowerCase().includes(accountQuery.trim().toLowerCase()),
+  );
 
   return (
     <div className="relative z-10 min-h-dvh px-4 py-6 sm:px-6 lg:px-8">
@@ -991,6 +1080,109 @@ export function AdminConsole() {
           </Section>
 
           <Section
+            icon={<Users className="h-3.5 w-3.5" />}
+            title="Accounts"
+            description="Every Supabase login, newest first. Deleting an account also deletes its workspace through the database cascade."
+            className="lg:col-span-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10.5px] text-faint">
+                {accounts.length === 1 ? "1 account" : `${accounts.length} accounts`}
+                {accountQuery.trim() && filteredAccounts.length !== accounts.length
+                  ? ` · ${filteredAccounts.length} match`
+                  : ""}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  value={accountQuery}
+                  onChange={(event) => setAccountQuery(event.target.value)}
+                  placeholder="Search by email…"
+                  aria-label="Search accounts by email"
+                  className="h-8 w-[200px] text-[11px]"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void loadAccounts()}
+                  loading={accountsBusy}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh
+                </Button>
+              </div>
+            </div>
+
+            {accountsError ? (
+              <p
+                className="rounded-lg border border-danger/20 bg-danger/[0.06] px-3 py-2 text-[11px] text-danger"
+                role="alert"
+              >
+                {accountsError}
+              </p>
+            ) : null}
+
+            {accounts.length === 0 && !accountsBusy ? (
+              <div className="rounded-xl border border-dashed border-line/[0.1] px-4 py-8 text-center">
+                <Users className="mx-auto h-5 w-5 text-faint" />
+                <p className="mt-2 text-[11.5px] text-muted">No accounts yet.</p>
+                <p className="mt-1 text-[10px] text-faint">
+                  Accounts appear here after someone creates one on the login page.
+                </p>
+              </div>
+            ) : null}
+
+            {filteredAccounts.length > 0 ? (
+              <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                {filteredAccounts.map((account) => (
+                  <article
+                    key={account.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/[0.07] bg-white/[0.015] px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[11.5px] font-medium text-fg">
+                          {account.email}
+                        </span>
+                        {account.confirmedAt ? (
+                          <Badge variant="success">Verified</Badge>
+                        ) : (
+                          <Badge variant="warning">Unverified</Badge>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-[9.5px] text-faint">
+                        Joined{" "}
+                        {account.createdAt
+                          ? new Date(account.createdAt).toLocaleDateString()
+                          : "unknown"}
+                        {" · "}
+                        Last seen{" "}
+                        {account.lastSignInAt
+                          ? new Date(account.lastSignInAt).toLocaleDateString()
+                          : "never"}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger hover:bg-danger/10 hover:text-danger"
+                      onClick={() => openDeleteAccount(account)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </Button>
+                  </article>
+                ))}
+              </div>
+            ) : null}
+
+            {accounts.length > 0 && filteredAccounts.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line/[0.1] px-3 py-6 text-center text-[10.5px] text-faint">
+                No account matches “{accountQuery.trim()}”.
+              </p>
+            ) : null}
+          </Section>
+
+          <Section
             icon={<ShieldCheck className="h-3.5 w-3.5" />}
             title="Publish"
             description="Review the summary, then publish. This updates the live app configuration."
@@ -1069,6 +1261,61 @@ export function AdminConsole() {
             </p>
           </Section>
         </div>
+
+        <Modal
+          open={!!deleteTarget}
+          onClose={() => {
+            if (!deleteBusy) setDeleteTarget(null);
+          }}
+          size="sm"
+          title="Delete this account?"
+          description={`This permanently deletes ${deleteTarget?.email ?? "the account"} and its entire workspace: tasks, subjects, projects, notes, events, and automations. There is no undo.`}
+          footer={
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleteBusy}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => void deleteSelectedAccount()}
+                loading={deleteBusy}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete account
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <div className="rounded-lg border border-danger/20 bg-danger/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+              The user is signed out everywhere on their next request. Their workspace row is
+              removed by the database cascade.
+            </div>
+            <Field
+              label="Type the account email to confirm"
+              htmlFor="admin-delete-email"
+              hint={deleteTarget?.email}
+              error={deleteError ?? undefined}
+            >
+              <Input
+                id="admin-delete-email"
+                type="email"
+                autoComplete="off"
+                value={deleteConfirm}
+                onChange={(event) => {
+                  setDeleteConfirm(event.target.value);
+                  setDeleteError(null);
+                }}
+                placeholder="account@example.com"
+                invalid={!!deleteError}
+              />
+            </Field>
+          </div>
+        </Modal>
       </div>
     </div>
   );

@@ -46,7 +46,9 @@ import { Switch } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Modal } from "@/components/ui/modal";
 import { InstallAppCard } from "@/components/pwa/install-app";
+import { supabase } from "@/lib/supabase/client";
 
 function SectionHeading({
   icon,
@@ -86,6 +88,10 @@ export function SettingsView() {
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [resetOpen, setResetOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteEmail, setDeleteEmail] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -163,6 +169,62 @@ export function SettingsView() {
       toast.error("Clear failed", "The workspace could not be cleared.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const openDeleteAccount = () => {
+    setDeleteEmail("");
+    setDeleteError(null);
+    setDeleteOpen(true);
+  };
+
+  const deleteMyAccount = async () => {
+    setDeleteError(null);
+    const targetEmail = (auth.user?.email ?? "").trim().toLowerCase();
+    if (!targetEmail) {
+      setDeleteError("This account has no email address.");
+      return;
+    }
+    if (deleteEmail.trim().toLowerCase() !== targetEmail) {
+      setDeleteError("Type the account email exactly to confirm.");
+      return;
+    }
+    const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+    if (!session?.access_token) {
+      setDeleteError("Your session expired. Sign in again and retry.");
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${session.access_token}`,
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ confirmEmail: deleteEmail.trim() }),
+      });
+      const text = await response.text();
+      let payload: { error?: string } = {};
+      try {
+        payload = text ? (JSON.parse(text) as { error?: string }) : {};
+      } catch {
+        payload = {};
+      }
+      if (!response.ok) {
+        throw new Error(payload.error ?? `Could not delete the account (HTTP ${response.status}).`);
+      }
+      setDeleteOpen(false);
+      toast.success("Account deleted", "Your account and workspace were permanently removed.");
+      await auth.signOut().catch(() => undefined);
+      router.replace("/login");
+    } catch (cause) {
+      setDeleteError(
+        cause instanceof Error ? cause.message : "Could not delete the account.",
+      );
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -602,6 +664,29 @@ export function SettingsView() {
               falls back to a browser-only workspace, and switching modes does not merge the two
               automatically.
             </p>
+
+            {auth.mode === "cloud" && auth.user ? (
+              <div className="rounded-xl border border-danger/20 bg-danger/[0.04] p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-fg">
+                  <Trash2 className="h-3.5 w-3.5 text-danger" />
+                  Danger zone
+                </p>
+                <p className="mt-1 text-[10px] leading-relaxed text-faint">
+                  Deleting your account removes the login and the entire cloud workspace —
+                  tasks, subjects, projects, notes, events, and automations. Export a backup
+                  first if you want to keep anything.
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2.5 text-danger hover:bg-danger/10 hover:text-danger"
+                  onClick={openDeleteAccount}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete my account
+                </Button>
+              </div>
+            ) : null}
           </div>
         </Card>
 
@@ -711,6 +796,61 @@ export function SettingsView() {
         tone="danger"
         loading={busy}
       />
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          if (!deleteBusy) setDeleteOpen(false);
+        }}
+        size="sm"
+        title="Delete your account?"
+        description="This permanently removes your login and every item in your cloud workspace. There is no undo or recycle bin."
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleteBusy}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void deleteMyAccount()}
+              loading={deleteBusy}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete forever
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div className="rounded-lg border border-warning/20 bg-warning/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+            Export a JSON backup from <strong className="text-fg">Workspace data</strong> above
+            first if you might need your tasks or notes later.
+          </div>
+          <Field
+            label="Type your account email to confirm"
+            htmlFor="delete-account-email"
+            hint={auth.user?.email ?? undefined}
+            error={deleteError ?? undefined}
+          >
+            <Input
+              id="delete-account-email"
+              type="email"
+              autoComplete="off"
+              value={deleteEmail}
+              onChange={(event) => {
+                setDeleteEmail(event.target.value);
+                setDeleteError(null);
+              }}
+              placeholder="you@university.edu"
+              invalid={!!deleteError}
+            />
+          </Field>
+        </div>
+      </Modal>
     </div>
   );
 }
