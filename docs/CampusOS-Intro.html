@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CampusOS v0.2 — Product Introduction</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 18mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    color: #1c1e26;
+    background: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10.4pt;
+    line-height: 1.56;
+  }
+  p { margin: 0 0 8pt; }
+  ul, ol { margin: 0 0 9pt; padding-left: 18pt; }
+  li { margin: 0 0 3.5pt; }
+  strong { color: #11131a; }
+  a { color: #5b49d6; text-decoration: none; }
+  code {
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 0.86em;
+    background: #f1f0f8;
+    border: 1px solid #e6e4f2;
+    border-radius: 4px;
+    padding: 0.5pt 3pt;
+  }
+  h1, h2, h3, h4 { color: #11131a; letter-spacing: -0.02em; line-height: 1.22; margin: 0; }
+  h1 { font-size: 24pt; margin-bottom: 6pt; }
+  h2 { font-size: 15pt; margin: 0 0 8pt; }
+  h3 { font-size: 11.6pt; margin: 14pt 0 5pt; }
+  h4 { font-size: 10.4pt; margin: 11pt 0 4pt; }
+  .section { break-before: page; }
+  .section-head { border-bottom: 2px solid #ebe8f8; padding-bottom: 8pt; margin-bottom: 14pt; }
+  .section-kicker {
+    color: #6b5be0; font-size: 8.2pt; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 4pt;
+  }
+  .lead { font-size: 11.4pt; color: #4b4f5c; }
+  .muted { color: #6b7080; }
+  .small { font-size: 8.8pt; }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    width: 210mm; height: 297mm; padding: 26mm 22mm 20mm;
+    background: #0b0c11; color: #f4f3fb; position: relative;
+    overflow: hidden; break-after: page;
+  }
+  .cover::before {
+    content: ""; position: absolute; width: 160mm; height: 160mm;
+    right: -50mm; top: -60mm; border-radius: 50%;
+    background: radial-gradient(circle, rgba(139,124,255,0.38), rgba(139,124,255,0) 68%);
+  }
+  .cover::after {
+    content: ""; position: absolute; width: 130mm; height: 130mm;
+    left: -50mm; bottom: -52mm; border-radius: 50%;
+    background: radial-gradient(circle, rgba(90,169,255,0.18), rgba(90,169,255,0) 70%);
+  }
+  .cover-top {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 9mm;
+    position: relative; z-index: 1;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 14pt; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(145deg, #a99cff, #6b5be0);
+    box-shadow: 0 0 30px rgba(139,124,255,0.45);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #0b0c11; font-size: 13pt; font-weight: 800;
+  }
+  .cover-version {
+    font-family: "SFMono-Regular", Menlo, monospace; font-size: 8.5pt;
+    color: #a9a6c2; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px; padding: 4px 10px;
+  }
+  .cover-main { position: relative; z-index: 1; margin-top: 32mm; }
+  .cover-eyebrow {
+    color: #a99cff; font-size: 8.6pt; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 7mm;
+  }
+  .cover h1 {
+    color: #ffffff; font-size: 42pt; line-height: 1.03;
+    letter-spacing: -0.045em; margin: 0 0 8mm; max-width: 150mm;
+  }
+  .cover-sub {
+    color: #b8b6cb; font-size: 12pt; line-height: 1.6;
+    max-width: 138mm; margin: 0 0 13mm;
+  }
+  .cover-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm;
+    max-width: 160mm; position: relative; z-index: 1;
+  }
+  .cover-stat {
+    border-top: 1px solid rgba(255,255,255,0.14); padding-top: 4mm;
+  }
+  .cover-stat b {
+    display: block; color: #ffffff; font-size: 17pt;
+    letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 2mm;
+  }
+  .cover-stat span { color: #9895ae; font-size: 8.8pt; line-height: 1.45; }
+  .cover-foot {
+    position: absolute; left: 22mm; right: 22mm; bottom: 18mm;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-top: 1px solid rgba(255,255,255,0.12); padding-top: 6mm;
+    color: #7f7c95; font-size: 8.4pt; z-index: 1;
+  }
+  .cover-foot b { color: #cfcde0; font-weight: 600; }
+
+  /* ---------- Contents ---------- */
+  .toc { margin-top: 6pt; }
+  .toc-row {
+    display: flex; align-items: baseline; gap: 6pt;
+    padding: 6.5pt 0; border-bottom: 1px solid #efedf7;
+  }
+  .toc-num {
+    width: 22pt; color: #6b5be0; font-family: "SFMono-Regular", Menlo, monospace;
+    font-size: 8.6pt; font-weight: 700;
+  }
+  .toc-title { flex: 1; font-weight: 600; color: #22252f; }
+  .toc-desc { color: #7a7f8e; font-size: 8.8pt; text-align: right; max-width: 78mm; }
+
+  /* ---------- Components ---------- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9pt; }
+  .card {
+    border: 1px solid #e9e7f2; border-radius: 10px;
+    padding: 11pt 12pt; background: #fbfaff; break-inside: avoid;
+  }
+  .card h4 { margin: 0 0 3pt; font-size: 10.6pt; }
+  .card p { margin: 0; font-size: 9.2pt; color: #5d6272; line-height: 1.5; }
+  .card .tag {
+    display: inline-block; font-size: 7.6pt; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: #6b5be0;
+    margin-bottom: 4pt;
+  }
+  .callout {
+    border-left: 3px solid #8b7cff; background: #f6f4ff;
+    padding: 9pt 12pt; border-radius: 0 8px 8px 0; margin: 10pt 0;
+    break-inside: avoid;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .label {
+    font-size: 7.8pt; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #6b5be0; margin-bottom: 2pt;
+  }
+  .rule {
+    display: flex; align-items: center; gap: 6pt; flex-wrap: wrap;
+    font-size: 9.2pt; margin: 4pt 0;
+  }
+  .pill {
+    display: inline-block; border: 1px solid #ddd9f2; background: #f5f3ff;
+    color: #4f42b8; border-radius: 999px; padding: 2pt 8pt;
+    font-size: 8.2pt; font-weight: 600;
+  }
+  .pill.arrow { border: 0; background: transparent; color: #9a97ad; padding: 0; font-weight: 700; }
+  .pill.pro { background: #0f1020; border-color: #0f1020; color: #c9c3ff; }
+
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9.2pt; }
+  th, td { text-align: left; padding: 6.5pt 8pt; border-bottom: 1px solid #eceae4; vertical-align: top; }
+  thead th {
+    background: #f7f6fc; color: #555a6b; font-size: 7.9pt;
+    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;
+  }
+  thead th:not(:first-child), tbody td:not(:first-child) { text-align: center; }
+  tbody tr:nth-child(even) { background: #fcfbff; }
+  .yes { color: #1c8a5a; font-weight: 700; }
+  .no { color: #a4a7b2; font-weight: 700; }
+  .price { font-size: 19pt; font-weight: 700; letter-spacing: -0.03em; color: #11131a; }
+  .price small { font-size: 9pt; font-weight: 500; color: #7a7f8e; letter-spacing: 0; }
+
+  .flow {
+    border: 1px solid #e9e7f2; border-radius: 10px; background: #fbfaff;
+    padding: 12pt; margin: 8pt 0 12pt; break-inside: avoid;
+  }
+  .flow-row { display: flex; align-items: stretch; gap: 6pt; }
+  .flow-box {
+    flex: 1; border: 1px solid #e2dff0; border-radius: 7px;
+    background: #ffffff; padding: 7pt 8pt; text-align: center;
+  }
+  .flow-box b { display: block; font-size: 8.8pt; color: #2a2d38; }
+  .flow-box span { font-size: 7.7pt; color: #7a7f8e; line-height: 1.4; }
+  .flow-arrow { align-self: center; color: #a9a4c8; font-weight: 700; font-size: 11pt; }
+
+  .tree {
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 8.2pt; line-height: 1.62; color: #3a3e4b;
+    background: #f8f7fc; border: 1px solid #e9e7f2; border-radius: 9px;
+    padding: 11pt 13pt; white-space: pre; break-inside: avoid;
+  }
+  .tree b { color: #5b49d6; }
+
+  .steps { counter-reset: step; margin: 4pt 0 0; padding: 0; list-style: none; }
+  .steps li {
+    position: relative; padding: 0 0 10pt 28pt; margin: 0;
+    break-inside: avoid;
+  }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 18pt; height: 18pt;
+    border-radius: 50%; background: #6b5be0; color: #fff;
+    font-size: 8.4pt; font-weight: 700; text-align: center; line-height: 18pt;
+  }
+  .steps b { display: block; font-size: 10pt; margin-bottom: 1pt; }
+  .steps span { color: #5d6272; font-size: 9.2pt; }
+
+  .footer-note {
+    margin-top: 18pt; padding-top: 8pt; border-top: 1px solid #eceae4;
+    color: #8a8e9c; font-size: 8.4pt;
+  }
+  .two-col { column-count: 2; column-gap: 16pt; }
+  .two-col ul { margin-top: 0; }
+  .keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="cover-top">
+    <div class="brand"><span class="brand-mark">C</span> CampusOS</div>
+    <div class="cover-version">v0.2.0</div>
+  </div>
+
+  <div class="cover-main">
+    <div class="cover-eyebrow">Product introduction</div>
+    <h1>One calm workspace for college.</h1>
+    <p class="cover-sub">
+      CampusOS brings tasks, calendar, subjects, projects, notes, resources,
+      automations, and a local assistant into a single fast, dark interface —
+      with optional cloud accounts, a public product tour, and a support page
+      for questions and issue reports.
+    </p>
+    <div class="cover-grid">
+      <div class="cover-stat"><b>9 modules</b><span>Tasks, calendar, subjects, projects, notes, resources, automations, assistant, settings.</span></div>
+      <div class="cover-stat"><b>Free + Pro</b><span>Configurable plans, limits, and a feature matrix per tier.</span></div>
+      <div class="cover-stat"><b>Local-first</b><span>Works with no account. Optional Supabase sync when configured.</span></div>
+      <div class="cover-stat"><b>No paid APIs</b><span>No browser API keys. The assistant is deterministic and offline.</span></div>
+    </div>
+  </div>
+
+  <div class="cover-foot">
+    <div><b>CampusOS</b> · Product overview</div>
+    <div>Next.js 15 · React 19 · TypeScript · Supabase</div>
+  </div>
+</div>
+
+<!-- ============================ CONTENTS ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">Contents</div>
+    <h2>What this document covers</h2>
+    <p class="muted" style="margin-top:5pt;margin-bottom:0;">
+      A plain-language tour of the product, its plans, its public pages, and the
+      engineering behind it. For annotated source code, see the companion
+      <em>CampusOS Code &amp; Architecture Study Guide</em>.
+    </p>
+  </div>
+
+  <div class="toc">
+    <div class="toc-row"><div class="toc-num">01</div><div class="toc-title">What CampusOS is</div><div class="toc-desc">The problem, the idea, and who it is for</div></div>
+    <div class="toc-row"><div class="toc-num">02</div><div class="toc-title">At a glance</div><div class="toc-desc">The nine modules and the design principles</div></div>
+    <div class="toc-row"><div class="toc-num">03</div><div class="toc-title">A day with CampusOS</div><div class="toc-desc">How the pieces work together</div></div>
+    <div class="toc-row"><div class="toc-num">04</div><div class="toc-title">The workspace in detail</div><div class="toc-desc">Tasks, calendar, subjects, projects, notes, resources</div></div>
+    <div class="toc-row"><div class="toc-num">05</div><div class="toc-title">Automations &amp; the assistant</div><div class="toc-desc">Transparent rules and deterministic help</div></div>
+    <div class="toc-row"><div class="toc-num">06</div><div class="toc-title">Accounts &amp; sync</div><div class="toc-desc">Supabase auth, local demo mode, data safety</div></div>
+    <div class="toc-row"><div class="toc-num">07</div><div class="toc-title">Free vs Pro</div><div class="toc-desc">Plans, defaults, and what the product owner can change</div></div>
+    <div class="toc-row"><div class="toc-num">08</div><div class="toc-title">Public pages</div><div class="toc-desc">Introduction, support, contact, and issue reports</div></div>
+    <div class="toc-row"><div class="toc-num">09</div><div class="toc-title">Under the hood</div><div class="toc-desc">Stack, architecture, data flow, and security</div></div>
+    <div class="toc-row"><div class="toc-num">10</div><div class="toc-title">Getting started</div><div class="toc-desc">Run locally, connect Supabase, open the console</div></div>
+    <div class="toc-row"><div class="toc-num">11</div><div class="toc-title">Honest limitations</div><div class="toc-desc">What v0.2 does not do yet</div></div>
+  </div>
+
+  <div class="callout" style="margin-top:18pt;">
+    <div class="label">Reading note</div>
+    <p>
+      CampusOS is a working v0.2 application, not a marketing mock-up. Everything
+      described here is implemented in the repository. Where something is a demo
+      or depends on configuration, this document says so directly.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 01 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">01 · Introduction</div>
+    <h2>What CampusOS is</h2>
+  </div>
+
+  <p class="lead">
+    CampusOS is a personal <strong>college operating system</strong>: a single web
+    workspace that holds the work of a semester and helps you decide what to do
+    next.
+  </p>
+
+  <p>
+    Most students run their term across a calendar app, a notes app, a task
+    manager, a folder of PDFs, and a handful of browser tabs. The information is
+    all there, but it is scattered. A deadline lives in one place, the notes for
+    it in another, and the project that depends on it somewhere else.
+  </p>
+
+  <p>
+    CampusOS puts those pieces on one canvas. Tasks connect to subjects and
+    projects. The calendar overlays deadlines from the task list. Notes and
+    resources attach to the subject they belong to. Automations watch the
+    workspace and raise a notification when something needs attention. A local
+    assistant answers questions using the real records you already entered —
+    without sending anything to a third party.
+  </p>
+
+  <div class="grid-2" style="margin-top:12pt;">
+    <div class="card">
+      <div class="tag">The problem</div>
+      <h4>Fragmented study tools</h4>
+      <p>Deadlines, notes, files, and projects live in separate apps, so context is lost every time you switch.</p>
+    </div>
+    <div class="card">
+      <div class="tag">The idea</div>
+      <h4>One connected workspace</h4>
+      <p>Every record can reference another. A task knows its subject; a subject knows its notes; a rule can watch them all.</p>
+    </div>
+    <div class="card">
+      <div class="tag">The feel</div>
+      <h4>Fast and quiet</h4>
+      <p>A dark, keyboard-friendly interface with a command palette, instant theme switching, and no clutter.</p>
+    </div>
+    <div class="card">
+      <div class="tag">The promise</div>
+      <h4>Honest by design</h4>
+      <p>Local-first by default, optional cloud sync, no hidden AI calls, and no payment processor pretending to exist.</p>
+    </div>
+  </div>
+
+  <h3>Who it is for</h3>
+  <ul>
+    <li><strong>Students</strong> juggling modules, coursework, revision, and group projects.</li>
+    <li><strong>Self-directed learners</strong> who want a single place for tasks, notes, and references.</li>
+    <li><strong>Builders and reviewers</strong> studying a complete, real Next.js application with auth, persistence, plans, and public product pages.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="label">Positioning</div>
+    <p>
+      CampusOS is deliberately <strong>not</strong> an AI chatbot and <strong>not</strong>
+      a Learning Management System. It is a personal productivity workspace with a
+      transparent automation engine and a deterministic assistant. It complements
+      an LMS; it does not replace one.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 02 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">02 · Overview</div>
+    <h2>At a glance</h2>
+    <p class="muted" style="margin-top:5pt;margin-bottom:0;">Nine modules, one store, and a small set of principles that shape every screen.</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card"><div class="tag">Plan</div><h4>Dashboard</h4><p>Today's tasks, upcoming deadlines, exam radar, and a quick read on progress.</p></div>
+    <div class="card"><div class="tag">Do</div><h4>Tasks</h4><p>Subtasks, priority, status, due dates, estimates, and list, board, or calendar views.</p></div>
+    <div class="card"><div class="tag">When</div><h4>Calendar</h4><p>Month and week views for classes, exams, study blocks, and deadlines.</p></div>
+    <div class="card"><div class="tag">Learn</div><h4>Subjects</h4><p>Modules, syllabus, faculty, semester, colour, and progress per course.</p></div>
+    <div class="card"><div class="tag">Build</div><h4>Projects</h4><p>Milestones, status, dates, notes, and a task board grouped by status.</p></div>
+    <div class="card"><div class="tag">Write</div><h4>Notes</h4><p>Split Markdown editor with autosave, pinning, search, and subject filters.</p></div>
+    <div class="card"><div class="tag">Collect</div><h4>Resources</h4><p>Typed links and references with URL validation and metadata.</p></div>
+    <div class="card"><div class="tag">Automate</div><h4>Automations</h4><p>Trigger → condition → action rules with a visible run history.</p></div>
+    <div class="card"><div class="tag">Ask</div><h4>Assistant</h4><p>Deterministic answers and draft plans built from your own records.</p></div>
+  </div>
+
+  <h3>Design principles</h3>
+  <table>
+    <thead><tr><th style="width:30%;">Principle</th><th style="text-align:left;">What it means in practice</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Local-first</strong></td><td style="text-align:left;">With no account, the app runs entirely in the browser and persists to <code>localStorage</code>. Nothing leaves the device.</td></tr>
+      <tr><td><strong>Connected records</strong></td><td style="text-align:left;">Tasks, notes, and resources can point at a subject or project, so detail pages tell a coherent story.</td></tr>
+      <tr><td><strong>Transparent automation</strong></td><td style="text-align:left;">Rules are readable text, not a black box. Every run records why it fired or skipped.</td></tr>
+      <tr><td><strong>Honest assistant</strong></td><td style="text-align:left;">No model, no network call. It formats and reasons over your real data and labels drafts as drafts.</td></tr>
+      <tr><td><strong>Server-owned product settings</strong></td><td style="text-align:left;">Pricing, limits, and feature access live in configuration, not hardcoded UI.</td></tr>
+      <tr><td><strong>Graceful degradation</strong></td><td style="text-align:left;">Missing Supabase keys switch the app to local demo mode instead of breaking it.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="label">Accessibility &amp; comfort</div>
+    <p>
+      Three themes (Dark, Midnight, Light), five accent colours, a <code>⌘K</code> /
+      <code>Ctrl+K</code> command palette, keyboard shortcuts, visible focus rings,
+      toasts, empty states, and layouts that hold up down to phone widths.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 03 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">03 · In use</div>
+    <h2>A day with CampusOS</h2>
+  </div>
+
+  <p class="lead">
+    The modules are useful on their own. The point is that they share one data
+    model, so an entry made once shows up everywhere it matters.
+  </p>
+
+  <h3>Morning: decide what matters</h3>
+  <p>
+    Open the dashboard. Today's tasks are grouped by urgency, upcoming deadlines
+    are pulled from the task list, and the exam radar surfaces anything close on
+    the calendar. If you would rather type than click, press <code>⌘K</code> and
+    jump straight to a task, subject, or page.
+  </p>
+
+  <h3>During the day: capture without breaking flow</h3>
+  <p>
+    The topbar quick-add creates a task or event in a few keystrokes. A new task
+    can be linked to a subject and a project, given a priority and estimate, and
+    broken into subtasks. Notes autosave while you write; resources store the
+    link, type, and context so the reading list stays attached to the right
+    course.
+  </p>
+
+  <h3>Afternoon: work the project</h3>
+  <p>
+    Open a project and its board shows every linked task grouped by status.
+    Milestones and dates keep the shape of the work visible. When the final task
+    is completed, an automation can close the project automatically — if the
+    workspace is on a plan that allows it.
+  </p>
+
+  <h3>Evening: let the workspace check itself</h3>
+  <p>
+    Automations run when the app opens, after relevant data changes, and when you
+    press <strong>Run now</strong>. A rule such as “when a task is overdue and its
+    priority is high, create a notification” is evaluated against real records.
+    The run history shows what fired, what was skipped, and why.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box"><b>Capture</b><span>Task, note, resource, or event</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><b>Connect</b><span>Subject, project, date, priority</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><b>Observe</b><span>Dashboard, calendar, automations</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><b>Act</b><span>Notify, plan, or complete</span></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="label">Foreground only</div>
+    <p>
+      Automations are intentionally foreground-only. They run while the app is
+      open and never in the background. There is no cron job or server worker in
+      v0.2, and the interface says so rather than implying always-on magic.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 04 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">04 · The workspace</div>
+    <h2>The workspace in detail</h2>
+  </div>
+
+  <h3>Tasks</h3>
+  <p>
+    Full create, edit, complete, reopen, archive, restore, and delete flows.
+    Tasks support subtasks, priority, status, category, subject and project
+    links, due dates, estimates, and free-form notes. The same records can be
+    viewed as a list, a kanban board, or a calendar. Completed work can be
+    archived in bulk, and destructive actions ask for confirmation.
+  </p>
+
+  <h3>Calendar</h3>
+  <p>
+    Month and week views hold classes, exams, deadlines, study blocks, and
+    general events. Task due dates and project deadlines are overlaid from their
+    source records, so the calendar never drifts out of sync with the work.
+  </p>
+
+  <h3>Subjects</h3>
+  <p>
+    Each subject carries modules, a syllabus, faculty, semester, a colour, and a
+    progress figure. A subject detail page gathers its tasks, notes, and
+    resources in one place, which makes revision and coursework review much
+    faster than hunting through separate lists.
+  </p>
+
+  <h3>Projects</h3>
+  <p>
+    Projects have status, priority, start and target dates, milestones, progress,
+    and notes. The project board groups linked tasks by status. Project detail
+    pages show related tasks, notes, and resources alongside the plan.
+  </p>
+
+  <div class="grid-2" style="margin-top:12pt;">
+    <div class="card">
+      <div class="tag">Notes</div>
+      <h4>Write in Markdown, see it rendered</h4>
+      <p>A split editor with autosave, pinning, search, and subject filters. Markdown is sanitised before rendering, so pasted content cannot inject scripts.</p>
+    </div>
+    <div class="card">
+      <div class="tag">Resources</div>
+      <h4>A typed library, not a junk drawer</h4>
+      <p>Links, PDFs, videos, books, code, and other references with URL validation and metadata. Files are not uploaded; resources point to where the material lives.</p>
+    </div>
+  </div>
+
+  <h3>Settings &amp; personalisation</h3>
+  <ul>
+    <li>Profile details and workspace preferences.</li>
+    <li>Three themes and five accent colours, applied live across the app.</li>
+    <li>Data export and validated import, with a clear warning that import replaces the workspace.</li>
+    <li>Plan status, upgrade/downgrade controls, and the active auth mode.</li>
+    <li>Release notes and the current app version, both set in the product configuration.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="label">One store, one shape</div>
+    <p>
+      Every module reads and writes the same validated <code>AppData</code>
+      document through <code>useCampus()</code>. The UI never talks to
+      <code>localStorage</code> or Supabase directly, which keeps persistence and
+      plan gating in one place.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 05 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">05 · Automation</div>
+    <h2>Automations &amp; the assistant</h2>
+  </div>
+
+  <p class="lead">
+    Two features do the “thinking” in CampusOS. Both are deliberately modest and
+    inspectable: one is a rule engine, the other is deterministic logic.
+  </p>
+
+  <h3>How a rule is built</h3>
+  <p>Every automation is a readable sentence with three parts:</p>
+  <div class="rule"><span class="pill">TRIGGER</span><span class="pill arrow">→</span><span class="pill">CONDITION</span><span class="pill arrow">→</span><span class="pill">ACTION</span></div>
+  <ul>
+    <li><strong>Triggers:</strong> a task is overdue; a task is due within N days; an exam is within N days (Pro); a project has every task complete (Pro).</li>
+    <li><strong>Conditions:</strong> optional priority and subject filters (Pro).</li>
+    <li><strong>Actions:</strong> create a deduplicated notification, or complete the project (Pro).</li>
+  </ul>
+  <p>
+    Rules can be enabled, paused, run on demand, edited, and deleted. The run
+    history records fired and skipped runs with a reason, so the engine never
+    feels mysterious. Duplicate notifications are suppressed so a rule cannot
+    flood the inbox.
+  </p>
+
+  <h3>What the assistant actually does</h3>
+  <p>
+    The assistant is a <strong>deterministic local module</strong>, not a language
+    model. It makes no network calls. It reads your tasks, exams, subjects, and
+    projects and answers common questions with structured output:
+  </p>
+  <div class="grid-2">
+    <div class="card"><h4>Plan my day</h4><p>Orders open work by urgency and available time, then proposes a realistic sequence.</p></div>
+    <div class="card"><h4>Deadline scan</h4><p>Lists what is due soon across tasks and calendar events, with the nearest first.</p></div>
+    <div class="card"><h4>Revision timetable</h4><p>Spreads subjects across study blocks using upcoming exams and current progress.</p></div>
+    <div class="card"><h4>Project breakdown</h4><p>Returns draft tasks for a project. Nothing is saved until you explicitly apply the drafts.</p></div>
+  </div>
+
+  <div class="callout">
+    <div class="label">Why not an LLM?</div>
+    <p>
+      A deterministic assistant is cheap, private, testable, and never invents a
+      deadline. It also keeps the project free of API keys and usage bills. The
+      trade-off is narrower language understanding, which is stated plainly in
+      the product and the documentation.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 06 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">06 · Accounts</div>
+    <h2>Accounts &amp; sync</h2>
+  </div>
+
+  <p class="lead">
+    CampusOS works with no account at all. When Supabase is configured, the same
+    workspace can follow you across devices.
+  </p>
+
+  <h3>Two modes</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="tag">Default</div>
+      <h4>Local demo mode</h4>
+      <p>No environment variables, no sign-in. Data lives in <code>localStorage</code> on this device. The login page explains how to connect a project.</p>
+    </div>
+    <div class="card">
+      <div class="tag">Optional</div>
+      <h4>Cloud accounts</h4>
+      <p>Email/password sign-up and sign-in through Supabase, with session restore and sign-out. A <code>workspaces</code> row holds one validated <code>AppData</code> document per user.</p>
+    </div>
+  </div>
+
+  <h3>Security model</h3>
+  <ul>
+    <li>The browser Supabase client is created only when both public values exist.</li>
+    <li>Row Level Security scopes every workspace row to <code>auth.uid()</code>.</li>
+    <li>The service-role key is server-only and never exposed with a <code>NEXT_PUBLIC_</code> prefix.</li>
+    <li>Persisted data is validated with Zod on load; invalid cloud data is reported instead of crashing the app.</li>
+    <li>If a cloud workspace cannot be read, the app shows a read-only demo and refuses to overwrite the server copy until it reconnects.</li>
+  </ul>
+
+  <h3>Data safety</h3>
+  <p>
+    Local and cloud workspaces are separate. Switching modes does not merge them,
+    so the recommended path is to export a backup before migrating. Import is
+    validated and <strong>replaces</strong> the workspace rather than merging.
+  </p>
+
+  <div class="callout">
+    <div class="label">Verification status</div>
+    <p>
+      The Supabase adapter and schema follow the documented APIs, but v0.2 was
+      developed without live project credentials. End-to-end cloud auth and sync
+      must be verified against a real project after the schema is applied. The
+      app is designed to degrade gracefully until then.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 07 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">07 · Plans</div>
+    <h2>Free vs Pro</h2>
+    <p class="muted" style="margin-top:5pt;margin-bottom:0;">
+      Pro is a demo entitlement — no payment is processed in v0.2. The comparison
+      below shows the defaults; the product owner can change every limit and
+      feature toggle.
+    </p>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:12pt;">
+    <div class="card">
+      <div class="tag">Free</div>
+      <div class="price">$0 <small>forever</small></div>
+      <p style="margin-top:5pt;">The core workspace and a taste of automation. Default: 2 rules, notification actions, the 5 latest runs.</p>
+    </div>
+    <div class="card" style="border-color:#d8d2ff;background:#f8f6ff;">
+      <div class="tag">Pro · demo</div>
+      <div class="price">$6 <small>/ month · $48 / year</small></div>
+      <p style="margin-top:5pt;">Complete automation access: unlimited rules, every trigger and filter, project auto-complete, and full history.</p>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:42%;">Capability</th><th>Free</th><th>Pro</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Tasks, calendar, subjects, projects</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+      <tr><td>Notes, resources, assistant, themes</td><td class="yes">Included</td><td class="yes">Included</td></tr>
+      <tr><td>Automation rules</td><td>2 by default</td><td>Unlimited by default</td></tr>
+      <tr><td>Overdue &amp; due-soon triggers</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Exam radar trigger</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      <tr><td>Project-complete trigger</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      <tr><td>Priority &amp; subject filters</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      <tr><td>Notification action</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Auto-complete project action</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      <tr><td>Run history</td><td>Latest 5</td><td>Full</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Downgrading</h3>
+  <p>
+    Switching from Pro back to Free keeps existing rules but pauses them. Rules
+    that rely on Pro-only triggers, filters, or actions stay disabled and explain
+    why when you try to re-enable them. You can re-enable up to the Free plan's
+    limits, or upgrade again later.
+  </p>
+
+  <div class="callout">
+    <div class="label">Configurable, not hardcoded</div>
+    <p>
+      Product configuration controls rule limits, run-history limits, and a full
+      Free/Pro feature matrix. Disabling a module hides it from the sidebar and
+      shows a lock screen that explains who controls access.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 08 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">08 · Public pages</div>
+    <h2>Introduction, support, and reports</h2>
+    <p class="muted" style="margin-top:5pt;margin-bottom:0;">
+      Two public pages sit beside the workspace: a guided introduction and an
+      About page with contact and issue-report forms. Neither requires an
+      account.
+    </p>
+  </div>
+
+  <h3>The introduction</h3>
+  <div class="grid-2">
+    <div class="card"><h4>A real tour</h4><p>Nine modules, the capture–connect–observe–act loop, and a labelled preview of the workspace — not a fake screenshot.</p></div>
+    <div class="card"><h4>Plans in context</h4><p>The Free and Pro comparison is generated from the same feature matrix the app enforces, so it cannot drift from the product.</p></div>
+    <div class="card"><h4>Privacy explained</h4><p>Local demo mode and optional Supabase sync are described side by side, including what stays on the device.</p></div>
+    <div class="card"><h4>Clear calls to action</h4><p>Open the workspace, compare plans, or read the support page. No sign-up wall in front of the explanation.</p></div>
+  </div>
+
+  <h3>The About page</h3>
+  <p>
+    The About page states what CampusOS is, what it is not, and where the
+    boundaries are. It holds two forms:
+  </p>
+  <ul>
+    <li><strong>Contact</strong> — a question, an idea, or a hello. Name and email are requested so a reply is possible.</li>
+    <li><strong>Report an issue</strong> — a bug, a confusing screen, or a feature request, with an optional page label.</li>
+  </ul>
+  <p>
+    Both forms validate on the client and again on the server. A shared route
+    checks the request origin, rate-limits by client, and stores the submission
+    outside the user's workspace. Messages are never shown to other users.
+  </p>
+
+  <h3>Where submissions go</h3>
+  <p>
+    With a server Supabase key, reports are inserted into the
+    <code>reports</code> table, which has row-level security enabled and no
+    client policy. Without a server key, they are appended to
+    <code>.data/reports.json</code> with owner-only permissions for local
+    development. The public app can only submit; it cannot read the inbox.
+  </p>
+
+  <div class="callout">
+    <div class="label">Trust surface</div>
+    <p>
+      The support page says plainly that Pro is a demo entitlement, that no card
+      is charged, and that submissions are stored locally when no server is
+      configured. Honest copy is a feature, not a disclaimer bolted on at the
+      end.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 09 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">09 · Engineering</div>
+    <h2>Under the hood</h2>
+  </div>
+
+  <h3>Stack</h3>
+  <table>
+    <thead><tr><th style="width:26%;">Layer</th><th style="text-align:left;">Choice</th></tr></thead>
+    <tbody>
+      <tr><td>Framework</td><td style="text-align:left;">Next.js 15 App Router, React 19, TypeScript</td></tr>
+      <tr><td>Styling</td><td style="text-align:left;">Tailwind CSS, Lucide icons, CSS-variable theming</td></tr>
+      <tr><td>Validation</td><td style="text-align:left;">Zod schemas for every entity, form, and the plan</td></tr>
+      <tr><td>Persistence</td><td style="text-align:left;">localStorage or Supabase (<code>@supabase/supabase-js</code>)</td></tr>
+      <tr><td>Auth</td><td style="text-align:left;">Supabase email/password, optional; local demo fallback</td></tr>
+      <tr><td>Public pages</td><td style="text-align:left;">Client components, shared chrome, validated contact and report forms</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Project shape</h3>
+  <div class="tree"><b>src/</b>
+  <b>app/</b>                 Route segments, one page per feature
+    api/config/           Public, sanitised configuration
+    api/reports/          Validated contact and issue submissions
+    intro/ about/ pro/    Product tour, support, and plan pages
+    login/                Account and local-mode entry
+  <b>components/</b>
+    layout/               Sidebar, topbar, palette, notifications, shell
+    providers/            Toast, config, auth, and campus store
+    ui/                   Buttons, cards, modals, tabs, switches
+    tasks/ calendar/ subjects/ projects/ notes/ resources/
+    automations/ assistant/ settings/ dashboard/
+  <b>hooks/</b> use-campus-store.tsx
+  <b>lib/</b>   app-config, server reports, repository, engine,
+          validation, storage, seed, markdown, assistant
+  <b>types/</b> index.ts
+<b>supabase/</b> schema.sql</div>
+
+  <h3>Data flow</h3>
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box"><b>UI</b><span>React components</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><b>useCampus()</b><span>Actions + validation</span></div>
+      <div class="flow-box"><b>AppData</b><span>Single document</span></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><b>Repository</b><span>localStorage or Supabase</span></div>
+    </div>
+  </div>
+  <p>
+    The UI never touches a storage API directly. <code>CampusRepository</code> is
+    asynchronous for both adapters, so the interface is storage-agnostic.
+    <code>AuthProvider</code> chooses cloud or local mode; <code>CampusProvider</code>
+    picks the matching repository and user id. Product configuration is a
+    separate document served through <code>/api/config</code>.
+  </p>
+
+  <h3>Quality checks</h3>
+  <ul>
+    <li><code>npx tsc --noEmit</code> passes.</li>
+    <li><code>npm run build</code> passes; all routes compile.</li>
+    <li>Main routes were browser-tested, including plan gating and report submission.</li>
+    <li>The companion code guide embeds excerpts from the real files so documentation stays honest.</li>
+  </ul>
+</div>
+
+<!-- ============================ 10 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">10 · Setup</div>
+    <h2>Getting started</h2>
+  </div>
+
+  <ol class="steps">
+    <li><b>Install dependencies</b><span>Run <code>npm install</code>. Node 20 or newer is recommended.</span></li>
+    <li><b>Start the app</b><span>Run <code>npm run dev</code> and open <code>http://localhost:3000</code>. With no environment file, CampusOS runs in local demo mode.</span></li>
+    <li><b>Create a Supabase project (optional)</b><span>Run <code>supabase/schema.sql</code> in the SQL editor. It creates <code>workspaces</code>, <code>app_config</code>, <code>reports</code>, and normalized reference tables with Row Level Security.</span></li>
+    <li><b>Add environment values</b><span>Copy <code>.env.example</code> to <code>.env.local</code> and add the project URL and anon key. Add the service-role key only if product configuration and reports should persist to Supabase.</span></li>
+    <li><b>Verify</b><span>Run <code>npm run typecheck</code> and <code>npm run build</code>. Sign up, create a task, refresh, and confirm the workspace restores. Submit a test report from the About page.</span></li>
+  </ol>
+
+  <div class="callout">
+    <div class="label">Supabase auth note</div>
+    <p>
+      Email confirmation must be disabled in Supabase Auth if you want immediate
+      sign-in after sign-up. Otherwise the login page tells the user to confirm
+      their address first.
+    </p>
+  </div>
+
+  <h3>Environment variables</h3>
+  <table>
+    <thead><tr><th style="width:40%;">Variable</th><th style="text-align:left;">Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>NEXT_PUBLIC_SUPABASE_URL</code></td><td style="text-align:left;">Project URL; enables cloud accounts.</td></tr>
+      <tr><td><code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code></td><td style="text-align:left;">Public anon key used by the browser client.</td></tr>
+      <tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td style="text-align:left;">Server-only key for product config and report writes.</td></tr>
+      <tr><td><code>SUPABASE_URL</code></td><td style="text-align:left;">Optional server URL; falls back to the public one.</td></tr>
+      <tr><td><code>NEXT_PUBLIC_CONTACT_EMAIL</code></td><td style="text-align:left;">Optional public address shown on the About page.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============================ 11 ============================ -->
+<div class="section">
+  <div class="section-head">
+    <div class="section-kicker">11 · Scope</div>
+    <h2>Honest limitations</h2>
+    <p class="muted" style="margin-top:5pt;margin-bottom:0;">
+      A short list of what v0.2 deliberately does not do. Being explicit is part
+      of the product.
+    </p>
+  </div>
+
+  <div class="two-col">
+    <ul>
+      <li><strong>Live Supabase not yet verified.</strong> The adapter and schema follow documented APIs; end-to-end cloud auth and sync need a real project.</li>
+      <li><strong>Pro is a demo entitlement.</strong> No checkout, invoice, or server-side entitlement verification. Add Stripe or Lemon Squeezy before charging.</li>
+      <li><strong>Owner settings are single-operator.</strong> There are no staff roles or delegated permissions.</li>
+      <li><strong>Local config is a file.</strong> Without a service key, product settings live in <code>.data/app-config.json</code>, which is not durable on ephemeral hosting.</li>
+      <li><strong>Automations are foreground-only.</strong> No cron or background worker.</li>
+      <li><strong>The assistant is deterministic.</strong> It does not call an LLM and has narrower language understanding than one.</li>
+      <li><strong>No file uploads.</strong> Resources store links and metadata, not files.</li>
+      <li><strong>No external calendar sync.</strong> Calendar data stays inside CampusOS.</li>
+      <li><strong>Import replaces.</strong> It validates then overwrites; it does not merge.</li>
+      <li><strong>Local and cloud are separate.</strong> Switching modes does not merge data; export a backup first.</li>
+    </ul>
+  </div>
+
+  <h3>Where to go next</h3>
+  <p>
+    The natural next steps are to connect a live Supabase project and verify
+    auth, RLS, and sync with two accounts; add a real payment provider with
+    server-side entitlement checks; and move owner-only configuration to a
+    proper identity provider. Each of these is a deliberate scope decision, not
+    a hidden gap.
+  </p>
+
+  <div class="callout">
+    <div class="label">Companion document</div>
+    <p>
+      For a guided tour of the implementation — annotated TypeScript excerpts,
+      the data model, the automation engine, and the report route handlers — read
+      <strong>CampusOS Code &amp; Architecture Study Guide</strong> in the same
+      <code>docs/</code> folder.
+    </p>
+  </div>
+
+  <div class="footer-note">
+    CampusOS v0.2.0 · Product introduction · Generated from the project source and
+    configuration. No paid services are required to run this application.
+  </div>
+</div>
+
+</body>
+</html>

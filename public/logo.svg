@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="CampusOS">
+  <rect width="256" height="256" rx="56" fill="#7c6cff" />
+  <path
+    d="M182 86A76 76 0 1 0 182 170"
+    fill="none"
+    stroke="#0a0a0c"
+    stroke-width="25.6"
+    stroke-linecap="round"
+  />
+  <circle cx="200" cy="56" r="11.6" fill="#0a0a0c" />
+</svg>
