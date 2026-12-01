@@ -118,6 +118,9 @@ breaks; the login page explains how to connect a project.
   tasks, events, subjects, or projects.
 - The local-first workspace still ships with sample data for offline demos;
   existing local workspaces can connect an account from Settings.
+- Users can delete their own account from Settings (email confirmation, then
+  the login and workspace are removed). The owner console can list and delete
+  any account, with the same typed-email confirmation.
 - If the cloud workspace cannot be read, the app shows a read-only demo and
   refuses to overwrite the server copy until it reconnects.
 

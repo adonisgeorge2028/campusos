@@ -81,6 +81,10 @@ it created.
    first-run profile screen appears, then that the dashboard has zero tasks and
    events and a task survives a reload. Sign in as a second user and confirm the
    workspace is empty too.
+9. Test deletion with a throwaway account: Settings → Delete my account, type
+   the email, confirm, then check that the login and workspace are gone. The
+   owner console lists accounts and offers the same deletion with typed
+   confirmation.
 
 The owner console is at `https://your-domain.example/ops/<ADMIN_URL_KEY>`. It is
 not linked from the app, `/admin` returns 404, and the route sends
