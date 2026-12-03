@@ -85,6 +85,11 @@ In the Supabase dashboard: **Authentication → URL Configuration**
 Save. Then open `https://your-url/login`, create an account, add one task, and
 reload the page. If the task is still there, cloud sync works.
 
+Then open **Resources → Add resource**, attach a small PDF or image, and save.
+Click **Open file**: it should open through a private, expiring link. The
+`resources` storage bucket is created automatically on that first upload, so
+there is no dashboard step for files.
+
 ## Step 6 — Install it
 
 - **Mac (Chrome/Edge):** click the install icon in the address bar → Install.

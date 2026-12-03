@@ -104,6 +104,15 @@ export type NoteInput = Omit<Note, "id" | "createdAt" | "updatedAt">;
 
 export type ResourceType = "link" | "pdf" | "video" | "book" | "code" | "other";
 
+export interface ResourceFile {
+  name: string;
+  size: number;
+  mime: string;
+  /** Supabase Storage object path, or the IndexedDB key for local files. */
+  path: string;
+  storage: "supabase" | "local";
+}
+
 export interface Resource {
   id: string;
   name: string;
@@ -113,6 +122,8 @@ export interface Resource {
   subjectId: string | null;
   projectId: string | null;
   createdAt: string;
+  /** An uploaded file attached to this resource, if any. */
+  file?: ResourceFile | null;
 }
 
 export type ResourceInput = Omit<Resource, "id" | "createdAt">;

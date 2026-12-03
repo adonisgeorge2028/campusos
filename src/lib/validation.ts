@@ -87,6 +87,14 @@ export const noteSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const resourceFileSchema = z.object({
+  name: z.string().min(1).max(240),
+  size: z.number().int().min(0),
+  mime: z.string().max(160),
+  path: z.string().min(1).max(500),
+  storage: z.enum(["supabase", "local"]),
+});
+
 export const resourceSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -96,6 +104,7 @@ export const resourceSchema = z.object({
   subjectId: z.string().nullable(),
   projectId: z.string().nullable(),
   createdAt: z.string(),
+  file: resourceFileSchema.nullish(),
 });
 
 export const calendarEventSchema = z.object({
@@ -264,8 +273,8 @@ export const resourceFormSchema = z.object({
   url: z
     .string()
     .trim()
-    .min(1, "URL is required")
     .refine((value) => {
+      if (!value) return true;
       try {
         const url = new URL(value);
         return url.protocol === "http:" || url.protocol === "https:";

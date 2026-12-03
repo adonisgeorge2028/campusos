@@ -91,6 +91,9 @@ breaks; the login page explains how to connect a project.
 - Tasks and project deadlines are overlaid from their source records.
 - Split Markdown note editor with autosave, pinning, search, and subject filters.
 - Typed resources (link, PDF, video, book, code, other) with URL validation.
+- Attach one file up to 10 MB per resource: cloud accounts use a private
+  Supabase Storage bucket with short-lived signed links; local demo files stay in
+  this browser in IndexedDB.
 
 ### Automations
 - Transparent `TRIGGER → CONDITION → ACTION` rules:
@@ -195,6 +198,8 @@ src/
   app/                     Route segments (one page per feature)
     api/config/            Public, sanitized app configuration
     api/reports/           Validated contact and issue submissions
+    api/resources/files/    Signed upload/delete tokens for resource files
+    api/resources/files/sign/ Short-lived download links for resource files
     intro/ about/ pro/     Product tour, support, and plan pages
     login/                 Account and local-mode entry
     ops/[key]/             Private owner console (secret URL segment)
@@ -212,6 +217,9 @@ src/
     server/admin-auth.ts   Owner session cookies, login attempts, origin checks
     server/admin-credentials.ts  Scrypt passcode storage + rotation
     server/reports.ts      Contact/report storage with local fallback
+    server/resource-storage.ts  Private bucket setup and per-user file cleanup
+    resource-files.ts      Browser upload/open/delete for cloud and local files
+    resource-file-config.ts Shared file limits, accepted types, type inference
     supabase/client.ts     Browser Supabase client (null when unconfigured)
     services/repository.ts Local + Supabase CampusRepository adapters
     services/automation-engine.ts
@@ -313,7 +321,10 @@ commands — is in `docs/DEPLOYMENT.md`.
   which is fine locally but not durable on ephemeral/serverless hosting.
 - **Automations are foreground-only.** There is no cron or background worker.
 - **The assistant is a deterministic mock.** It does not call an LLM.
-- **No file uploads.** Resources store links and metadata, not files.
+- **Files are one per resource and capped at 10 MB.** Cloud files live in the
+  private Supabase Storage bucket `resources`; local demo files live in the
+  browser's IndexedDB and are not included in JSON backups, so keep the original
+  file if you rely on it.
 - **No external calendar sync.**
 - **Import replaces the workspace** after validation; it is not a merge.
 - **Local and cloud workspaces are separate.** Switching modes does not merge

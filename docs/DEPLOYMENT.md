@@ -61,6 +61,16 @@ temporary users, proves workspace isolation with the public anon key, checks
 report permissions, exercises the rate-limit function, and deletes everything
 it created.
 
+### Resource file storage
+
+No dashboard step is needed for uploaded Resources files. On the first cloud
+upload, the server creates a **private** Supabase Storage bucket named
+`resources` (10 MB per-file limit) with the service-role key. The browser then
+uploads directly to Supabase using a short-lived signed token, and every
+download uses a one-hour signed URL. Object paths always start with the signed-in
+user's id, and deleting an account removes that user's folder. Files attached in
+local demo mode are stored only in that browser's IndexedDB.
+
 ## 3. Deploy to Vercel
 
 1. Push the repository to GitHub.
@@ -139,6 +149,7 @@ secure origin, so the install button works locally in a production build
 | Owner console | Secret URL, HttpOnly + SameSite=Strict cookie, timing-safe comparison, 8-hour session, rate-limited login, passcode stored as a salted scrypt hash. Rotations persist to a service-role-only Supabase row, with a local file fallback. |
 | Rate limits | Shared Postgres counter, hashed client keys, 5 reports / 10 min and 5 failed logins / 10 min. |
 | Data | RLS on every table; `app_config`, `reports`, and `rate_limits` have no client policy; service key is server-only. |
+| Resource files | Private Storage bucket, per-user path prefixes, short-lived signed upload/download tokens, 10 MB and 60-uploads/hour limits. |
 | Indexing | `/ops/*` is `noindex, nofollow, noarchive` and `no-store`. Legacy `/admin` returns 404. |
 | Production lock | The owner console reports “No passcode” and refuses login when `ADMIN_PASSCODE` is unset in production. |
 

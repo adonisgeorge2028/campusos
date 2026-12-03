@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import { serviceClient } from "@/lib/server/supabase-service";
+import { deleteUserResourceFiles } from "@/lib/server/resource-storage";
 
 export interface AccountSummary {
   id: string;
@@ -62,6 +63,7 @@ export async function findAccount(userId: string): Promise<AccountSummary | null
 export async function deleteAccount(userId: string): Promise<void> {
   const supabase = serviceClient();
   if (!supabase) throw new Error("Supabase is not configured on the server.");
+  await deleteUserResourceFiles(supabase, userId);
   const { error } = await supabase.auth.admin.deleteUser(userId);
   if (error) throw new Error(`Could not delete the account: ${error.message}`);
 }

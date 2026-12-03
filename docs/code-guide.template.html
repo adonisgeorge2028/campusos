@@ -476,7 +476,7 @@
     <tr><td>Subjects</td><td>Course metadata, modules, syllabus, progress.</td><td>Progress can be derived from modules or set manually.</td></tr>
     <tr><td>Projects</td><td>Status, milestones, deadline, progress, notes.</td><td>Projects own tasks and can be completed by an automation.</td></tr>
     <tr><td>Notes</td><td>Markdown content, pin state, subject/project links.</td><td>Autosave plus a sanitized renderer; no raw HTML injection.</td></tr>
-    <tr><td>Resources</td><td>Typed links: PDF, video, book, code, other.</td><td>URL validation and typed metadata.</td></tr>
+    <tr><td>Resources</td><td>Typed links or one attached file (PDF, video, book, code, other).</td><td>Links validate as http(s); files use private signed storage or local IndexedDB.</td></tr>
     <tr><td>Automations</td><td>Trigger, condition, action, enabled flag, run history.</td><td>The main domain-specific rule engine.</td></tr>
     <tr><td>Assistant</td><td>Chat history and optional draft tasks.</td><td>Deterministic, local, and honest about not being an LLM.</td></tr>
   </table>
@@ -520,6 +520,8 @@
   app/                     Route segments, one page per feature
     api/config/            Public, sanitized product configuration
     api/reports/           Validated contact and issue submissions
+    api/resources/files/   Signed upload/delete tokens; scoped to the user
+    api/resources/files/sign/ Short-lived download links for attached files
     intro/ about/          Public tour, support, and report forms
     login/                 Account and local-mode entry
     pro/                   Plan comparison and demo activation
@@ -534,6 +536,9 @@
   lib/
     app-config.ts          Shared config type, defaults, normalization
     server/reports.ts      Report validation and storage fallback
+    server/resource-storage.ts Private bucket setup and per-user cleanup
+    resource-files.ts      Browser upload, preview, download, and delete
+    resource-file-config.ts Shared limits, accepted types, type inference
     supabase/client.ts     Browser client, null when unconfigured
     services/repository.ts Local + Supabase adapters
     services/automation-engine.ts

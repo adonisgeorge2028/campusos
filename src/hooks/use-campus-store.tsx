@@ -40,6 +40,7 @@ import {
 } from "@/lib/seed";
 import { FREE_ENTITLEMENTS, type AutomationEntitlements } from "@/lib/app-config";
 import { runAutomationEngine } from "@/lib/services/automation-engine";
+import { clearLocalResourceFiles, deleteResourceFile } from "@/lib/resource-files";
 import { appDataSchema } from "@/lib/validation";
 import { addDays, startOfWeek, toISODate, todayISO, uid } from "@/lib/utils";
 import { useToast } from "@/components/providers/toast-provider";
@@ -681,8 +682,18 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         if (saveBlockedRef.current) {
           throw new Error("The cloud workspace is read-only until it reconnects.");
         }
+        const previous = dataRef.current;
         const next = createSeedData();
         await activeRepository.save(activeUserId, next);
+        if (auth.mode === "local") {
+          await clearLocalResourceFiles().catch(() => undefined);
+        } else {
+          await Promise.allSettled(
+            (previous?.resources ?? [])
+              .flatMap((resource) => (resource.file ? [resource.file] : []))
+              .map((file) => deleteResourceFile(file)),
+          );
+        }
         dataRef.current = next;
         lastPersistedRef.current = JSON.stringify(next);
         setData(next);
@@ -691,11 +702,21 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         if (saveBlockedRef.current) {
           throw new Error("The cloud workspace is read-only until it reconnects.");
         }
+        const previous = dataRef.current;
         const next: AppData = {
           ...emptyData(),
           settings: dataRef.current?.settings ?? getDefaultSettings(),
         };
         await activeRepository.save(activeUserId, next);
+        if (auth.mode === "local") {
+          await clearLocalResourceFiles().catch(() => undefined);
+        } else {
+          await Promise.allSettled(
+            (previous?.resources ?? [])
+              .flatMap((resource) => (resource.file ? [resource.file] : []))
+              .map((file) => deleteResourceFile(file)),
+          );
+        }
         dataRef.current = next;
         lastPersistedRef.current = JSON.stringify(next);
         setData(next);
@@ -725,7 +746,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
     };
-  }, [mutate, activeRepository, activeUserId]);
+  }, [mutate, activeRepository, activeUserId, auth.mode]);
 
   // Foreground automation pass. Debounced, deduplicated, and only triggered by
   // data the rules actually inspect. It never claims to run in the background.

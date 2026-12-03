@@ -21,6 +21,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { Resource, ResourceType } from "@/types";
 import { RESOURCE_TYPE_META, cn, safeHttpUrl } from "@/lib/utils";
+import { formatBytes } from "@/lib/storage";
+import { deleteResourceFile } from "@/lib/resource-files";
 import { useCampus, useCampusData } from "@/hooks/use-campus-store";
 import { useToast } from "@/components/providers/toast-provider";
 import { PageHeader } from "@/components/ui/page-header";
@@ -33,6 +35,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Dropdown, DropdownItem, DropdownSeparator } from "@/components/ui/dropdown";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ResourceFormModal } from "@/components/resources/resource-form-modal";
+import { ResourceFilePreview } from "@/components/resources/resource-file-preview";
 
 const TYPE_ICONS: Record<ResourceType, LucideIcon> = {
   link: Link2,
@@ -66,6 +69,7 @@ export function ResourcesView() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Resource | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Resource | null>(null);
+  const [preview, setPreview] = useState<Resource | null>(null);
 
   useEffect(() => {
     if (!sp || handledParam.current === sp) return;
@@ -98,7 +102,9 @@ export function ResourcesView() {
     if (subjectFilter !== "all" && resource.subjectId !== subjectFilter) return false;
     const q = search.trim().toLowerCase();
     if (q) {
-      return `${resource.name} ${resource.description} ${resource.url}`.toLowerCase().includes(q);
+      return `${resource.name} ${resource.description} ${resource.url} ${resource.file?.name ?? ""}`
+        .toLowerCase()
+        .includes(q);
     }
     return true;
   });
@@ -109,6 +115,11 @@ export function ResourcesView() {
     setSearch("");
     setTypeFilter("all");
     setSubjectFilter("all");
+  };
+
+  const openAttachedFile = (resource: Resource) => {
+    if (!resource.file) return;
+    setPreview(resource);
   };
 
   return (
@@ -276,14 +287,23 @@ export function ResourcesView() {
                       </span>
                     }
                   >
+                    {resource.file ? (
+                      <DropdownItem
+                        icon={<Paperclip />}
+                        onClick={() => void openAttachedFile(resource)}
+                      >
+                        Open attached file
+                      </DropdownItem>
+                    ) : null}
                     {href ? (
                       <DropdownItem
                         icon={<ExternalLink />}
                         onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
                       >
-                        Open resource
+                        Open link
                       </DropdownItem>
                     ) : null}
+                    {resource.file || href ? <DropdownSeparator /> : null}
                     <DropdownItem
                       icon={<Pencil />}
                       onClick={() => {
@@ -314,22 +334,36 @@ export function ResourcesView() {
                 ) : null}
 
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/[0.06] pt-3">
-                  <span className="truncate font-mono text-[9.5px] text-faint/80">
-                    {resource.url.replace(/^https?:\/\//, "").slice(0, 42)}
+                  <span className="min-w-0 truncate font-mono text-[9.5px] text-faint/80">
+                    {resource.file
+                      ? `${resource.file.name} · ${formatBytes(resource.file.size)}`
+                      : resource.url.replace(/^https?:\/\//, "").slice(0, 42)}
                   </span>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-accent"
-                    >
-                      Open
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
-                  ) : (
-                    <span className="text-[10px] text-danger">Invalid URL</span>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {resource.file ? (
+                      <button
+                        type="button"
+                        onClick={() => void openAttachedFile(resource)}
+                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-accent"
+                      >
+                        <Paperclip className="h-2.5 w-2.5" />
+                        Open file
+                      </button>
+                    ) : null}
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-accent"
+                      >
+                        {resource.file ? "Link" : "Open"}
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : !resource.file ? (
+                      <span className="text-[10px] text-danger">No link or file</span>
+                    ) : null}
+                  </div>
                 </div>
               </Card>
             );
@@ -350,12 +384,26 @@ export function ResourcesView() {
 
       <ResourceFormModal open={formOpen} onClose={() => setFormOpen(false)} resource={editing} />
 
+      <ResourceFilePreview
+        file={preview?.file ?? null}
+        open={Boolean(preview)}
+        onClose={() => setPreview(null)}
+      />
+
       <ConfirmDialog
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (deleteTarget) {
             actions.deleteResource(deleteTarget.id);
+            if (deleteTarget.file) {
+              void deleteResourceFile(deleteTarget.file).catch(() => {
+                toast.error(
+                  "Resource removed, but not the file",
+                  "The attached file could not be deleted. Try again after signing in.",
+                );
+              });
+            }
             toast.success("Resource deleted", deleteTarget.name);
           }
           setDeleteTarget(null);
@@ -363,7 +411,9 @@ export function ResourcesView() {
         title="Delete this resource?"
         description={
           deleteTarget
-            ? `“${deleteTarget.name}” will be removed from your library. The original link is not affected. This cannot be undone.`
+            ? deleteTarget.file
+              ? `“${deleteTarget.name}” and its attached file will be removed from your library. This cannot be undone.`
+              : `“${deleteTarget.name}” will be removed from your library. The original link is not affected. This cannot be undone.`
             : ""
         }
         confirmLabel="Delete resource"

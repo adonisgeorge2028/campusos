@@ -476,7 +476,7 @@
     <tr><td>Subjects</td><td>Course metadata, modules, syllabus, progress.</td><td>Progress can be derived from modules or set manually.</td></tr>
     <tr><td>Projects</td><td>Status, milestones, deadline, progress, notes.</td><td>Projects own tasks and can be completed by an automation.</td></tr>
     <tr><td>Notes</td><td>Markdown content, pin state, subject/project links.</td><td>Autosave plus a sanitized renderer; no raw HTML injection.</td></tr>
-    <tr><td>Resources</td><td>Typed links: PDF, video, book, code, other.</td><td>URL validation and typed metadata.</td></tr>
+    <tr><td>Resources</td><td>Typed links or one attached file (PDF, video, book, code, other).</td><td>Links validate as http(s); files use private signed storage or local IndexedDB.</td></tr>
     <tr><td>Automations</td><td>Trigger, condition, action, enabled flag, run history.</td><td>The main domain-specific rule engine.</td></tr>
     <tr><td>Assistant</td><td>Chat history and optional draft tasks.</td><td>Deterministic, local, and honest about not being an LLM.</td></tr>
   </table>
@@ -520,6 +520,8 @@
   app/                     Route segments, one page per feature
     api/config/            Public, sanitized product configuration
     api/reports/           Validated contact and issue submissions
+    api/resources/files/   Signed upload/delete tokens; scoped to the user
+    api/resources/files/sign/ Short-lived download links for attached files
     intro/ about/          Public tour, support, and report forms
     login/                 Account and local-mode entry
     pro/                   Plan comparison and demo activation
@@ -534,6 +536,9 @@
   lib/
     app-config.ts          Shared config type, defaults, normalization
     server/reports.ts      Report validation and storage fallback
+    server/resource-storage.ts Private bucket setup and per-user cleanup
+    resource-files.ts      Browser upload, preview, download, and delete
+    resource-file-config.ts Shared limits, accepted types, type inference
     supabase/client.ts     Browser client, null when unconfigured
     services/repository.ts Local + Supabase adapters
     services/automation-engine.ts
@@ -700,7 +705,18 @@ export interface Project {
   <h2>Settings, plan, and the whole document</h2>
   <figure class="code">
 <figcaption>PlanSettings, AppSettings, and AppData <span>src/types/index.ts:194–243</span></figcaption>
-<pre>export interface PlanSettings {
+<pre>  kind: NotificationKind;
+  read: boolean;
+  href: string | null;
+  createdAt: string;
+  dedupeKey: string | null;
+}
+
+export type ThemeName = &quot;dark&quot; | &quot;midnight&quot; | &quot;light&quot; | &quot;sand&quot;;
+export type AccentKey = &quot;iris&quot; | &quot;sky&quot; | &quot;mint&quot; | &quot;ember&quot; | &quot;rose&quot;;
+export type PlanTier = &quot;free&quot; | &quot;pro&quot;;
+
+export interface PlanSettings {
   tier: PlanTier;
   /** ISO datetime when Pro was activated, or null on the free plan. */
   activatedAt: string | null;
@@ -738,17 +754,7 @@ export interface AppSettings {
 
 export interface AppData {
   version: number;
-  tasks: Task[];
-  subjects: Subject[];
-  projects: Project[];
-  notes: Note[];
-  resources: Resource[];
-  events: CalendarEvent[];
-  automations: Automation[];
-  runs: AutomationRun[];
-  notifications: AppNotification[];
-  settings: AppSettings;
-}</pre>
+  tasks: Task[];</pre>
 </figure>
   <p><code>AppData</code> is deliberately a single root object. The repository saves it as one JSONB document in Supabase. That makes the local and cloud shapes identical and avoids a large mapping layer. The normalized tables in <code>schema.sql</code> remain available for reporting or a later migration.</p>
 
@@ -788,7 +794,16 @@ const isoTime = z
   <h2>Entity and document schemas</h2>
   <figure class="code">
 <figcaption>Automation, settings, and the AppData document <span>src/lib/validation.ts:114–211</span></figcaption>
-<pre>export const automationSchema = z.object({
+<pre>  date: z.string(),
+  startTime: isoTime,
+  endTime: isoTime,
+  location: z.string(),
+  description: z.string(),
+  subjectId: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const automationSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
   enabled: z.boolean(),
@@ -876,16 +891,7 @@ export const appDataSchema = z
     notes: z.array(noteSchema).default([]),
     resources: z.array(resourceSchema).default([]),
     events: z.array(calendarEventSchema).default([]),
-    automations: z.array(automationSchema).default([]),
-    runs: z.array(automationRunSchema).default([]),
-    notifications: z.array(notificationSchema).default([]),
-    settings: settingsSchema,
-  })
-  .passthrough();
-
-// ---------------------------------------------------------------------------
-// Form schemas — forms keep nullable values in state, then parse before saving.
-// ---------------------------------------------------------------------------</pre>
+    automations: z.array(automationSchema).default([]),</pre>
 </figure>
   <p>Two details are worth studying:</p>
   <ul>
@@ -1109,16 +1115,17 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
   <h2>Choosing the repository and user</h2>
   <figure class="code">
 <figcaption>Auth-aware repository selection <span>src/hooks/use-campus-store.tsx:152–154</span></figcaption>
-<pre>  const activeRepository = useMemo(() =&gt; repositoryFor(auth.mode), [auth.mode]);
-  const activeUserId = auth.mode === &quot;cloud&quot; &amp;&amp; auth.user ? auth.user.id : LOCAL_USER_ID;
-  const cloudWaitingForUser = auth.mode === &quot;cloud&quot; &amp;&amp; !auth.user;</pre>
+<pre>
+  const activeRepository = useMemo(() =&gt; repositoryFor(auth.mode), [auth.mode]);
+  const activeUserId = auth.mode === &quot;cloud&quot; &amp;&amp; auth.user ? auth.user.id : LOCAL_USER_ID;</pre>
 </figure>
   <p>This is the seam between auth and data. In local mode the user id is the constant <code>local-user</code>. In cloud mode it is the Supabase user id. If cloud mode is selected but no session exists yet, the provider waits instead of loading the wrong workspace.</p>
 
   <h2>Loading and saving</h2>
   <figure class="code">
 <figcaption>Hydration, fallback, and persistence <span>src/hooks/use-campus-store.tsx:156–229</span></figcaption>
-<pre>  useEffect(() =&gt; {
+<pre>
+  useEffect(() =&gt; {
     let cancelled = false;
     dataRef.current = null;
     setData(null);
@@ -1190,8 +1197,7 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
           error instanceof Error ? error.message : &quot;Storage may be unavailable.&quot;,
         );
       }
-    });
-  }, [data, ready, toast, activeRepository, activeUserId, cloudWaitingForUser]);</pre>
+    });</pre>
 </figure>
   <p>Several production-minded details are packed into this effect:</p>
   <ul>
@@ -1204,7 +1210,8 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
   <h2>The mutation helper</h2>
   <figure class="code">
 <figcaption>The single immutable update path <span>src/hooks/use-campus-store.tsx:231–243</span></figcaption>
-<pre>  const mutate = useCallback((updater: (current: AppData) =&gt; AppData) =&gt; {
+<pre>
+  const mutate = useCallback((updater: (current: AppData) =&gt; AppData) =&gt; {
     setData((current) =&gt; {
       if (!current) return current;
       const next = updater(current);
@@ -1214,16 +1221,15 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
   }, []);
 
   const actions = useMemo&lt;CampusActions&gt;(() =&gt; {
-    const now = () =&gt; new Date().toISOString();
-
-    return {</pre>
+    const now = () =&gt; new Date().toISOString();</pre>
 </figure>
   <p><code>dataRef</code> is a synchronous mirror of the latest state. Why keep both? Because actions and the automation engine often need the current document immediately, before React has committed a render. <code>dataRef.current</code> gives them that without waiting for a render cycle.</p>
 
   <h2>An action in full: create a task</h2>
   <figure class="code">
 <figcaption>addTask <span>src/hooks/use-campus-store.tsx:244–255</span></figcaption>
-<pre>      addTask: (input) =&gt; {
+<pre>    return {
+      addTask: (input) =&gt; {
         const id = uid(&quot;task&quot;);
         const task: Task = {
           ...input,
@@ -1233,8 +1239,7 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
           archived: input.archived ?? false,
         };
         mutate((current) =&gt; ({ ...current, tasks: [task, ...current.tasks] }));
-        return id;
-      },</pre>
+        return id;</pre>
 </figure>
   <p>Notice the separation of concerns: the action owns identity, timestamps, and defaults; the caller owns the user-supplied fields. <code>TaskInput</code> already excludes the fields the action adds, so TypeScript enforces the split.</p>
 
@@ -2176,13 +2181,13 @@ export function useAuth(): AuthContextValue {
 
   <figure class="code">
 <figcaption>PlanTier and PlanSettings <span>src/types/index.ts:192–198</span></figcaption>
-<pre>export type PlanTier = &quot;free&quot; | &quot;pro&quot;;
-
-export interface PlanSettings {
-  tier: PlanTier;
-  /** ISO datetime when Pro was activated, or null on the free plan. */
-  activatedAt: string | null;
-}</pre>
+<pre>  title: string;
+  body: string;
+  kind: NotificationKind;
+  read: boolean;
+  href: string | null;
+  createdAt: string;
+  dedupeKey: string | null;</pre>
 </figure>
   <p>A plan has only two fields: the tier and the activation timestamp. Keeping it small makes migration easy. A production entitlement would add a license id, provider customer id, renewal date, and server-verified status.</p>
 
@@ -2225,7 +2230,8 @@ export interface PlanSettings {
   <h2>The store gate</h2>
   <figure class="code">
 <figcaption>addAutomation and runAutomations <span>src/hooks/use-campus-store.tsx:530–583</span></figcaption>
-<pre>      addAutomation: (input, entitlements = FREE_ENTITLEMENTS) =&gt; {
+<pre>
+      addAutomation: (input, entitlements = FREE_ENTITLEMENTS) =&gt; {
         const current = dataRef.current;
         if (!current) return null;
         if (!entitlements.enabled) return null;
@@ -2277,8 +2283,7 @@ export interface PlanSettings {
           dataRef.current = result.data;
           setData(result.data);
         }
-        return { fired: result.fired, changed: result.changed };
-      },</pre>
+        return { fired: result.fired, changed: result.changed };</pre>
 </figure>
   <p>The store checks the plan before creating a rule. It uses <code>dataRef.current</code>, not a React state variable, so the check sees the latest document even if a render is pending. The caller passes the configured limit; the store does not import the config provider.</p>
   <p>Notice that the store rejects four separate things on the free plan: the rule count, the <code>complete_project</code> action, the two Pro triggers, and any priority or subject filter. The form checks the same conditions for a better message, but the store check is what actually protects the document if a caller skips the form.</p>
@@ -3935,7 +3940,14 @@ export const ACTION_LABELS: Record&lt;Automation[&quot;action&quot;], string&gt;
 
   <figure class="code">
 <figcaption>The debounced automation pass <span>src/hooks/use-campus-store.tsx:732–754</span></figcaption>
-<pre>  useEffect(() =&gt; {
+<pre>        return { ok: true };
+      },
+    };
+  }, [mutate, activeRepository, activeUserId, auth.mode]);
+
+  // Foreground automation pass. Debounced, deduplicated, and only triggered by
+  // data the rules actually inspect. It never claims to run in the background.
+  useEffect(() =&gt; {
     if (!ready) return;
     const timer = setTimeout(() =&gt; {
       const current = dataRef.current;
@@ -3950,14 +3962,7 @@ export const ACTION_LABELS: Record&lt;Automation[&quot;action&quot;], string&gt;
   }, [
     ready,
     data?.tasks,
-    data?.events,
-    data?.projects,
-    data?.automations,
-    data?.settings.notifications.automationAlerts,
-  ]);
-
-  // Lightweight reminder pass for the notification preferences. Like the
-  // automation engine, this only runs in the foreground and deduplicates by a</pre>
+    data?.events,</pre>
 </figure>
   <p>The dependency list is intentional. It watches tasks, events, projects, automations, and the automation-alert preference. It does not watch notes, resources, or profile changes, because no rule reads them. That reduces unnecessary evaluations.</p>
 
