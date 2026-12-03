@@ -33,7 +33,7 @@ Answer the prompts:
 - In which directory is your code? press **Enter** (`.`)
 - Want to modify settings? **N**
 
-## Step 3 — Add the five secrets
+## Step 3 — Add the secrets
 
 Run each command, then paste the value when asked and press **Enter**.
 The values are already in your `.env.local`. Open it with:
@@ -50,6 +50,15 @@ npx vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
 npx vercel env add SUPABASE_SERVICE_ROLE_KEY production
 npx vercel env add ADMIN_URL_KEY production
 npx vercel env add ADMIN_PASSCODE production
+```
+
+For device notifications and background push, add the keys already in
+`.env.local` (or generate a new pair with `npx web-push generate-vapid-keys`):
+
+```bash
+npx vercel env add NEXT_PUBLIC_VAPID_PUBLIC_KEY production
+npx vercel env add VAPID_PRIVATE_KEY production
+npx vercel env add VAPID_SUBJECT production
 ```
 
 Optional, recommended for a stable login cookie:
@@ -89,6 +98,11 @@ Then open **Resources → Add resource**, attach a small PDF or image, and save.
 Click **Open file**: it should open through a private, expiring link. The
 `resources` storage bucket is created automatically on that first upload, so
 there is no dashboard step for files.
+
+Then open **Widgets**. Switch between Aurora, Frost, Tint, and Noir, preview the
+Mac, tablet, and phone widths, and choose **Enable notifications** followed by
+**Send test**. Background push needs the VAPID values from Step 3; without them
+the test still appears as an on-device alert while CampusOS is open.
 
 ## Step 6 — Install it
 

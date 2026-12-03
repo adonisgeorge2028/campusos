@@ -15,6 +15,7 @@ import {
   HardDrive,
   History,
   LayoutDashboard,
+  LayoutGrid,
   Library,
   ListFilter,
   ListTodo,
@@ -49,7 +50,8 @@ const MODULES: Array<{
   { icon: BookOpen, title: "Subjects", body: "Modules, syllabus, faculty, semester, colour, and progress." },
   { icon: FolderKanban, title: "Projects", body: "Milestones, dates, notes, and a board grouped by task status." },
   { icon: NotebookPen, title: "Notes", body: "Split Markdown editor with autosave, pinning, and filters." },
-  { icon: Library, title: "Resources", body: "Typed links and references with URL validation." },
+  { icon: Library, title: "Resources", body: "Typed links or one attached file, up to 10 MB, with in-app previews." },
+  { icon: LayoutGrid, title: "Widgets", body: "Four glass panels for today, focus, the week, and alerts, with device notifications." },
   { icon: Workflow, title: "Automations", body: "Readable trigger, condition, action rules with a run history." },
   { icon: Sparkles, title: "Assistant", body: "Deterministic plans and drafts built from your own records." },
 ];
@@ -197,7 +199,7 @@ export function IntroView() {
                 What is inside
               </p>
               <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.035em] text-fg">
-                Nine modules, one connected record
+                Ten modules, one connected record
               </h2>
             </div>
             <p className="max-w-md text-[11px] leading-relaxed text-faint">

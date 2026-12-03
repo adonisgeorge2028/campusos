@@ -8,7 +8,7 @@
 // Bump VERSION when the precache list or strategy changes. Old caches are
 // removed on activate.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE_PREFIX = "campusos-";
 const STATIC_CACHE = `${CACHE_PREFIX}static-${VERSION}`;
 const OFFLINE_URL = "/offline";
@@ -43,6 +43,73 @@ self.addEventListener("activate", (event) => {
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
+    })(),
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Web Push
+//
+// The payload is JSON written by /api/notifications/test. Every notification
+// must be user-visible; clicking it focuses an existing CampusOS window and
+// navigates to the linked page, or opens a new one.
+// ---------------------------------------------------------------------------
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "CampusOS",
+    body: "You have a new update.",
+    href: "/",
+    tag: "campusos",
+  };
+
+  if (event.data) {
+    try {
+      const data = event.data.json();
+      if (data && typeof data === "object") payload = { ...payload, ...data };
+    } catch {
+      const text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(String(payload.title || "CampusOS"), {
+      body: String(payload.body || ""),
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: String(payload.tag || "campusos"),
+      renotify: true,
+      data: { href: String(payload.href || "/") },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  let target = "/";
+  try {
+    target = new URL(event.notification.data?.href || "/", self.location.origin).href;
+  } catch {
+    target = self.location.origin;
+  }
+
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of clients) {
+        if ("focus" in client) {
+          await client.focus();
+          if (client.url !== target && "navigate" in client) {
+            await client.navigate(target).catch(() => undefined);
+          }
+          return;
+        }
+      }
+      await self.clients.openWindow(target);
     })(),
   );
 });

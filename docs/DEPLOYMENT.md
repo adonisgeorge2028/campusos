@@ -27,6 +27,9 @@ Set these environment variables in the host dashboard. Never commit them.
 | `ADMIN_URL_KEY` | Yes | Secret path segment for the owner console, `/ops/<value>`. Use 24+ random characters. |
 | `ADMIN_PASSCODE` | Yes in production | Unlocks the owner console. The console stays locked if this is missing in production. |
 | `ADMIN_SESSION_SECRET` | Recommended | Dedicated HMAC key for owner session cookies. Without it, the app derives a secret. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | For push | Public Web Push key generated with `web-push`. |
+| `VAPID_PRIVATE_KEY` | For push | Server-only Web Push private key. Never expose it. |
+| `VAPID_SUBJECT` | For push | `https://` URL or `mailto:` contact for push services. |
 | `SUPABASE_URL` | Optional | Alias for the project URL on the server. |
 
 Generate secrets locally:
@@ -70,6 +73,27 @@ uploads directly to Supabase using a short-lived signed token, and every
 download uses a one-hour signed URL. Object paths always start with the signed-in
 user's id, and deleting an account removes that user's folder. Files attached in
 local demo mode are stored only in that browser's IndexedDB.
+
+### Device notifications and push
+
+Browser notification permission and the on-device test alert need no setup.
+Background push needs a VAPID key pair; generate one and add all three values
+to the host environment:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and
+`VAPID_SUBJECT=https://your-domain.example`. Keep the private key server-only.
+Without these values the app still enables permission and on-device alerts, but
+it reports "On" instead of "Push on" and skips background registration.
+
+Device subscriptions are stored in the existing `profiles` table under
+`notifications.pushSubscriptions` (JSONB), so no schema change is required. The
+server keeps at most five devices per account and drops expired endpoints after
+a failed test. The service worker displays incoming pushes and opens the linked
+page when one is clicked.
 
 ## 3. Deploy to Vercel
 

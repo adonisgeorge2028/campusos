@@ -1,9 +1,9 @@
 # CampusOS v0.2
 
 A personal college operating system: tasks, calendar, subjects, projects, notes,
-resources, automations, a local assistant, Supabase-ready accounts, and a Pro
-plan — in one fast, installable workspace that runs on Mac, Android, tablets,
-and phones.
+resources, glass widgets, device notifications, automations, a local assistant,
+Supabase-ready accounts, and a Pro plan — in one fast, installable workspace
+that runs on Mac, Android, tablets, and phones.
 
 Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**,
 **Tailwind CSS**, **Zod**, **Supabase**, and **Lucide** icons. No paid services
@@ -61,6 +61,9 @@ the same Chrome command:
 | `ADMIN_URL_KEY` | Secret URL segment for the owner console. Visit `/ops/<value>`; `/admin` returns 404. |
 | `ADMIN_SESSION_SECRET` | Optional dedicated signing key for owner session cookies. |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Optional public contact address shown on the About page. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Web Push key. Enables background push for device notifications. |
+| `VAPID_PRIVATE_KEY` | Server-only Web Push key. Never expose it with `NEXT_PUBLIC_`. |
+| `VAPID_SUBJECT` | `https://` URL or `mailto:` contact sent to push services. |
 | `SUPABASE_URL` | Optional server-side URL; falls back to the public URL. |
 
 With no Supabase values, CampusOS runs entirely locally in demo mode. Nothing
@@ -94,6 +97,22 @@ breaks; the login page explains how to connect a project.
 - Attach one file up to 10 MB per resource: cloud accounts use a private
   Supabase Storage bucket with short-lived signed links; local demo files stay in
   this browser in IndexedDB.
+
+### Glass widgets & notifications
+- `/widgets` shows four live panels: **Today**, **Focus**, **This week**, and
+  **Alerts**.
+- Four glass finishes (Aurora, Frost, Tint, Noir) and Mac, tablet, and phone
+  preview widths.
+- Widgets are interactive: complete a task, open a task or event, mark alerts
+  read, and jump into the related tab.
+- Device notifications request real browser permission, show the current
+  permission/connection state, send a test alert, and turn off cleanly.
+- Cloud accounts register up to five devices for background Web Push; clicking
+  a push opens the linked CampusOS page. Local demo mode supports on-device
+  notifications while the app is open.
+- Push subscriptions live in `profiles.notifications.pushSubscriptions` as
+  JSONB, so no schema migration is required. VAPID keys are optional: without
+  them the app still shows local notifications.
 
 ### Automations
 - Transparent `TRIGGER → CONDITION → ACTION` rules:
@@ -143,6 +162,8 @@ breaks; the login page explains how to connect a project.
 - A versioned service worker caches only static assets and the `/offline` shell;
   HTML and API responses are never cached.
 - Settings and the introduction page include a platform-aware install card.
+- The service worker also receives Web Push messages and focuses the right tab
+  when a notification is clicked.
 - Icons live in `public/icons/` and `src/app/icon.svg`; `scripts/icon-source.html`
   and `scripts/icon-source-maskable.html` regenerate the PNGs.
 
@@ -200,6 +221,7 @@ src/
     api/reports/           Validated contact and issue submissions
     api/resources/files/    Signed upload/delete tokens for resource files
     api/resources/files/sign/ Short-lived download links for resource files
+    api/notifications/      Device push registration and test delivery
     intro/ about/ pro/     Product tour, support, and plan pages
     login/                 Account and local-mode entry
     ops/[key]/             Private owner console (secret URL segment)
@@ -207,10 +229,11 @@ src/
     layout/                Sidebar, topbar, notifications, command palette, shell
     providers/             Toast, app config, auth, and campus store composition
     ui/                    Button, Card, Badge, Modal, Tabs, Switch, etc.
-    tasks/ calendar/ subjects/ projects/ notes/ resources/
-    automations/ assistant/ settings/ dashboard/
+    tasks/ calendar/ subjects/ projects/ notes/ resources/ widgets/
+    notifications/ automations/ assistant/ settings/ dashboard/
   hooks/
     use-campus-store.tsx   Single store: state, CRUD actions, persistence, plan gates
+    use-notifications.ts   Browser permission and device push state
   lib/
     app-config.ts          Shared config type, defaults, normalization, pricing
     server/app-config.ts   Server-only product config persistence
@@ -218,6 +241,9 @@ src/
     server/admin-credentials.ts  Scrypt passcode storage + rotation
     server/reports.ts      Contact/report storage with local fallback
     server/resource-storage.ts  Private bucket setup and per-user file cleanup
+    server/push.ts         VAPID setup and Web Push delivery
+    server/push-subscriptions.ts  Per-profile device subscriptions
+    notifications/client.ts Browser permission, subscribe, test, and local alerts
     resource-files.ts      Browser upload/open/delete for cloud and local files
     resource-file-config.ts Shared file limits, accepted types, type inference
     supabase/client.ts     Browser Supabase client (null when unconfigured)

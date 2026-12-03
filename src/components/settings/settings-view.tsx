@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
+  BellRing,
   Check,
   Cloud,
+  Compass,
   Crown,
   Database,
   Download,
@@ -48,6 +50,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { InstallAppCard } from "@/components/pwa/install-app";
+import { NotificationAccess } from "@/components/notifications/notification-access";
 import { supabase } from "@/lib/supabase/client";
 
 function SectionHeading({
@@ -513,6 +516,25 @@ export function SettingsView() {
 
         <Card className="overflow-hidden p-0">
           <SectionHeading
+            icon={<BellRing className="h-3.5 w-3.5" />}
+            title="Device notifications"
+            description="Allow alerts on this Mac, tablet, or phone, and send a test."
+            action={
+              <Link
+                href="/widgets"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 text-[11px] text-muted transition-colors hover:text-fg"
+              >
+                Widgets
+              </Link>
+            }
+          />
+          <div className="p-4 sm:p-5">
+            <NotificationAccess />
+          </div>
+        </Card>
+
+        <Card className="overflow-hidden p-0">
+          <SectionHeading
             icon={<Crown className="h-3.5 w-3.5" />}
             title="Plan & automations"
             description="Free covers the core workspace. Pro unlocks the complete automation engine."
@@ -650,6 +672,13 @@ export function SettingsView() {
                   Sign in
                 </Button>
               ) : null}
+              <Link
+                href="/intro"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 text-[11px] text-muted hover:text-fg"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                Product tour
+              </Link>
               <Link
                 href="/about"
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line/[0.1] px-2.5 text-[11px] text-muted hover:text-fg"

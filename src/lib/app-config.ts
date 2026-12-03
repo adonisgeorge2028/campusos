@@ -107,6 +107,7 @@ export type MaintenanceTabKey =
   | "projects"
   | "notes"
   | "resources"
+  | "widgets"
   | "automations"
   | "assistant"
   | "pro";
@@ -162,6 +163,12 @@ export const MAINTENANCE_TABS: MaintenanceTabDefinition[] = [
     description: "The typed link and file library.",
   },
   {
+    key: "widgets",
+    label: "Widgets",
+    path: "/widgets",
+    description: "The glass widgets and device notification controls.",
+  },
+  {
     key: "automations",
     label: "Automations",
     path: "/automations",
@@ -189,6 +196,7 @@ export const DEFAULT_MAINTENANCE_TABS: Record<MaintenanceTabKey, boolean> = {
   projects: false,
   notes: false,
   resources: false,
+  widgets: false,
   automations: false,
   assistant: true,
   pro: true,

@@ -477,6 +477,7 @@
     <tr><td>Projects</td><td>Status, milestones, deadline, progress, notes.</td><td>Projects own tasks and can be completed by an automation.</td></tr>
     <tr><td>Notes</td><td>Markdown content, pin state, subject/project links.</td><td>Autosave plus a sanitized renderer; no raw HTML injection.</td></tr>
     <tr><td>Resources</td><td>Typed links or one attached file (PDF, video, book, code, other).</td><td>Links validate as http(s); files use private signed storage or local IndexedDB.</td></tr>
+    <tr><td>Widgets</td><td>Live views of today, focus, the week, and alerts, plus device notification state.</td><td>Four glass layouts, preview widths, and permission checks that read browser state instead of storing it.</td></tr>
     <tr><td>Automations</td><td>Trigger, condition, action, enabled flag, run history.</td><td>The main domain-specific rule engine.</td></tr>
     <tr><td>Assistant</td><td>Chat history and optional draft tasks.</td><td>Deterministic, local, and honest about not being an LLM.</td></tr>
   </table>
@@ -522,6 +523,7 @@
     api/reports/           Validated contact and issue submissions
     api/resources/files/   Signed upload/delete tokens; scoped to the user
     api/resources/files/sign/ Short-lived download links for attached files
+    api/notifications/     Device push registration and test delivery
     intro/ about/          Public tour, support, and report forms
     login/                 Account and local-mode entry
     pro/                   Plan comparison and demo activation
@@ -529,16 +531,20 @@
     layout/                Sidebar, topbar, shell, command palette
     providers/             Toast, config, auth, and store composition
     ui/                    Button, Card, Badge, Modal, Tabs, Switch...
-    tasks/ calendar/ subjects/ projects/ notes/ resources/
-    automations/ assistant/ settings/ dashboard/
+    tasks/ calendar/ subjects/ projects/ notes/ resources/ widgets/
+    notifications/ automations/ assistant/ settings/ dashboard/
   hooks/
     use-campus-store.tsx   The single workspace store and actions
+    use-notifications.ts   Browser permission and device push state
   lib/
     app-config.ts          Shared config type, defaults, normalization
     server/reports.ts      Report validation and storage fallback
     server/resource-storage.ts Private bucket setup and per-user cleanup
     resource-files.ts      Browser upload, preview, download, and delete
     resource-file-config.ts Shared limits, accepted types, type inference
+    server/push.ts         VAPID setup and Web Push delivery
+    server/push-subscriptions.ts Per-profile device subscriptions
+    notifications/client.ts Browser permission, subscribe, test, and local alerts
     supabase/client.ts     Browser client, null when unconfigured
     services/repository.ts Local + Supabase adapters
     services/automation-engine.ts
@@ -1171,7 +1177,7 @@ docs/                      Generated guide and PDF</div>
   <p>The chrome reads the live configuration for the version number and links to the tour, the Pro section, the About page, and sign-in. Because it is a client component, it can use the same <code>useAppConfig</code> provider as the workspace instead of duplicating a fetch.</p>
 
   <h2>The introduction page</h2>
-  <p>The introduction is a static, labelled preview rather than a live workspace. It covers nine modules, the capture–connect–observe–act loop, the Free and Pro comparison, and the privacy model. The Pro section is generated from <code>FEATURE_DEFINITIONS</code> and the configured limits, so the page stays accurate when those values change.</p>
+  <p>The introduction is a static, labelled preview rather than a live workspace. It covers ten modules, the capture–connect–observe–act loop, the Free and Pro comparison, and the privacy model. The Pro section is generated from <code>FEATURE_DEFINITIONS</code> and the configured limits, so the page stays accurate when those values change.</p>
 
   <h2>The About page</h2>
   <p>The About page explains what the product is, what it deliberately is not, and where the boundaries are. It hosts the two forms and a short note about local fallback storage. Form state, validation, and the success state live in <code>ReportForm</code>; the page only composes the cards.</p>

@@ -8,6 +8,7 @@ import { LogoMark } from "@/components/layout/logo-mark";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { parseWithSchema, profileSchema } from "@/lib/validation";
 import type { Profile } from "@/types";
 
@@ -40,7 +41,8 @@ export function FirstRunSetup() {
     year: initial?.year ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<"profile" | "tour">("profile");
+  const [finishing, setFinishing] = useState(false);
 
   const update = (key: keyof Profile, value: string) => {
     setProfile((current) => ({ ...current, [key]: value }));
@@ -59,10 +61,20 @@ export function FirstRunSetup() {
       setErrors(result.errors);
       return;
     }
-    setBusy(true);
-    actions.completeOnboarding(result.data);
-    toast.success("Workspace ready", "Your dashboard starts empty. Add your first task when you are set.");
+    setProfile(result.data);
+    setPhase("tour");
   };
+
+  const finish = () => {
+    if (finishing) return;
+    setFinishing(true);
+    actions.completeOnboarding(profile);
+    toast.success("Welcome to CampusOS", "Your workspace is ready. Add your first task when you are set.");
+  };
+
+  if (phase === "tour") {
+    return <WelcomeTour name={profile.name} onFinish={finish} onSkip={finish} />;
+  }
 
   return (
     <div className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-10">
@@ -81,8 +93,8 @@ export function FirstRunSetup() {
             Set up your profile
           </h1>
           <p className="mt-1.5 max-w-sm text-[12px] leading-relaxed text-muted">
-            Your account is confirmed. Add a few study details and your workspace
-            opens completely empty — no sample tasks, events, or subjects.
+            Your account is confirmed. Add a few study details, then a short tour
+            shows you around before your workspace opens.
           </p>
         </div>
 
@@ -168,8 +180,8 @@ export function FirstRunSetup() {
               </Field>
             ) : null}
 
-            <Button type="submit" variant="primary" className="w-full" disabled={busy}>
-              {busy ? "Opening…" : "Enter my workspace"}
+            <Button type="submit" variant="primary" className="w-full" disabled={finishing}>
+              Continue to quick tour
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
 

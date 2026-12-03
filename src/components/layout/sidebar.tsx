@@ -10,6 +10,7 @@ import {
   Crown,
   FolderKanban,
   LayoutDashboard,
+  LayoutGrid,
   Library,
   ListTodo,
   NotebookPen,
@@ -68,6 +69,7 @@ export function Sidebar({
     { label: "Projects", href: "/projects", icon: FolderKanban, badge: activeProjects },
     { label: "Notes", href: "/notes", icon: NotebookPen },
     { label: "Resources", href: "/resources", icon: Library },
+    { label: "Widgets", href: "/widgets", icon: LayoutGrid },
   ];
 
   const intelligence: NavItem[] = [

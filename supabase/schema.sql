@@ -88,6 +88,9 @@ create table if not exists public.profiles (
     "reducedMotion": false,
     "sidebarCollapsed": false
   }'::jsonb,
+  -- `notifications` also stores device push subscriptions under
+  -- `pushSubscriptions` when a user enables background alerts. That keeps the
+  -- widget feature deployable without adding another table.
   notifications jsonb not null default '{
     "deadlineReminders": true,
     "automationAlerts": true,

@@ -42,6 +42,7 @@ const PAGE_TITLES: Record<string, { title: string; section: string }> = {
   "/projects": { title: "Projects", section: "Workspace" },
   "/notes": { title: "Notes", section: "Workspace" },
   "/resources": { title: "Resources", section: "Workspace" },
+  "/widgets": { title: "Widgets", section: "Workspace" },
   "/automations": { title: "Automations", section: "Intelligence" },
   "/assistant": { title: "AI Assistant", section: "Intelligence" },
   "/pro": { title: "CampusOS Pro", section: "Intelligence" },
