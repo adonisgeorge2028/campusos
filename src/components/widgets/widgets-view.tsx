@@ -817,14 +817,19 @@ function DeviceButton({
   );
 }
 
-export function WidgetsView() {
+export function WidgetsView({ display = false }: { display?: boolean }) {
   const data = useCampusData();
   const [skin, setSkin] = useState<WidgetSkin>("aurora");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
+  const effectiveDevice = display ? "desktop" : device;
 
   useEffect(() => {
     setSkin(initialSkin());
   }, []);
+
+  useEffect(() => {
+    if (display) document.title = "CampusOS widgets";
+  }, [display]);
 
   const chooseSkin = (next: WidgetSkin) => {
     setSkin(next);
@@ -836,21 +841,21 @@ export function WidgetsView() {
   };
 
   const gridClass =
-    device === "desktop"
+    effectiveDevice === "desktop"
       ? "grid-cols-1 min-[760px]:grid-cols-12"
-      : device === "tablet"
+      : effectiveDevice === "tablet"
         ? "grid-cols-1 sm:grid-cols-2"
         : "grid-cols-1";
 
   const stageClass =
-    device === "desktop"
+    effectiveDevice === "desktop"
       ? "max-w-none"
-      : device === "tablet"
+      : effectiveDevice === "tablet"
         ? "max-w-[840px]"
         : "max-w-[430px]";
 
   const span = (desktop: string, tablet?: string) =>
-    device === "desktop" ? desktop : device === "tablet" ? (tablet ?? "") : "";
+    effectiveDevice === "desktop" ? desktop : effectiveDevice === "tablet" ? (tablet ?? "") : "";
 
   const summary = useMemo(() => {
     const stats = todayStats(data);
@@ -872,6 +877,91 @@ export function WidgetsView() {
     ).length;
     return { open: stats.openToday.length, weekTasks, weekEvents };
   }, [data]);
+
+  const widgetGrid = (
+    <div
+      className={cn(
+        "grid gap-4",
+        display ? "w-full" : "mx-auto transition-[max-width] duration-300 ease-out",
+        gridClass,
+        stageClass,
+      )}
+    >
+      <TodayWidget
+        data={data}
+        skin={skin}
+        className={span("min-[760px]:col-span-7")}
+      />
+      <FocusWidget
+        data={data}
+        skin={skin}
+        className={span("min-[760px]:col-span-5")}
+      />
+      <WeekWidget
+        data={data}
+        skin={skin}
+        className={span("min-[760px]:col-span-8", "sm:col-span-2")}
+      />
+      <NotificationsWidget
+        data={data}
+        skin={skin}
+        className={span("min-[760px]:col-span-4")}
+      />
+    </div>
+  );
+
+  if (display) {
+    return (
+      <div className="min-h-dvh bg-canvas px-3 py-3 sm:px-5 sm:py-4">
+        <div className="mx-auto max-w-[1440px] space-y-3">
+          <header className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent">
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </span>
+              <div>
+                <p className="text-[12px] font-semibold tracking-[-0.01em] text-fg">
+                  CampusOS widgets
+                </p>
+                <p className="text-[9.5px] text-faint">
+                  Keep this window on a second Space for a live board.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1" aria-label="Glass finish">
+                {SKINS.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => chooseSkin(option.key)}
+                    aria-pressed={skin === option.key}
+                    aria-label={`${option.label} finish`}
+                    title={option.hint}
+                    className={cn(
+                      "h-5 w-5 rounded-md border transition-all",
+                      skin === option.key
+                        ? "border-accent/60 ring-1 ring-accent/30"
+                        : "border-line/20 opacity-70 hover:opacity-100",
+                    )}
+                    style={{ background: option.swatch }}
+                  />
+                ))}
+              </div>
+              <Link
+                href="/widgets"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-line/10 px-2 text-[10px] text-faint transition-colors hover:text-fg"
+              >
+                <ArrowUpRight className="h-3 w-3" />
+                Full page
+              </Link>
+            </div>
+          </header>
+          {widgetGrid}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -902,8 +992,8 @@ export function WidgetsView() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="shrink-0">
             <p className="mb-1.5 text-[9.5px] font-medium uppercase tracking-[0.12em] text-faint">
               Glass finish
             </p>
@@ -931,7 +1021,7 @@ export function WidgetsView() {
               ))}
             </div>
           </div>
-          <div>
+          <div className="shrink-0">
             <p className="mb-1.5 text-[9.5px] font-medium uppercase tracking-[0.12em] text-faint">
               Preview size
             </p>
@@ -956,37 +1046,22 @@ export function WidgetsView() {
               />
             </div>
           </div>
+          <div className="self-start sm:self-end">
+            <Link
+              href="/widgets/display"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-xl border border-line/10 bg-white/[0.025] px-2.5 text-[11px] font-medium text-faint transition-colors hover:text-fg"
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              Desktop view
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+          </div>
         </div>
       </header>
 
-      <div
-        className={cn(
-          "mx-auto grid gap-4 transition-[max-width] duration-300 ease-out",
-          gridClass,
-          stageClass,
-        )}
-      >
-        <TodayWidget
-          data={data}
-          skin={skin}
-          className={span("min-[760px]:col-span-7")}
-        />
-        <FocusWidget
-          data={data}
-          skin={skin}
-          className={span("min-[760px]:col-span-5")}
-        />
-        <WeekWidget
-          data={data}
-          skin={skin}
-          className={span("min-[760px]:col-span-8", "sm:col-span-2")}
-        />
-        <NotificationsWidget
-          data={data}
-          skin={skin}
-          className={span("min-[760px]:col-span-4")}
-        />
-      </div>
+      {widgetGrid}
 
       <div className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-line/[0.08] bg-surface/60 p-4">
@@ -1020,9 +1095,18 @@ export function WidgetsView() {
       </div>
 
       <p className="mx-auto max-w-3xl text-center text-[10px] leading-relaxed text-faint">
-        These widgets live inside CampusOS. To place live widgets on the macOS desktop or
-        an Android home screen, a separate native app is required; a website cannot add
-        them there. Installing CampusOS to your home screen keeps the widgets one tap away.
+        Open{" "}
+        <Link
+          href="/widgets/display"
+          target="_blank"
+          rel="noreferrer"
+          className="text-muted underline decoration-line/30 underline-offset-2 transition-colors hover:text-fg"
+        >
+          desktop view
+        </Link>{" "}
+        in its own window, resize it to a corner, then right-click its Dock icon → Options →
+        Assign To → All Desktops. Native macOS or Android home-screen widgets still need a
+        separate app; a website cannot add them there.
       </p>
     </div>
   );
