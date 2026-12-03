@@ -383,6 +383,28 @@ input[type="time"]::-webkit-calendar-picker-indicator:hover {
     inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
+/* Single-widget embed for the native macOS widget app. The page stays
+   transparent so the host window's vibrancy view shows through the glass. */
+html.widget-embed,
+html.widget-embed body {
+  background: transparent !important;
+}
+
+html.widget-embed body::before {
+  display: none;
+}
+
+html.widget-embed .widget-glass {
+  height: 100%;
+  border-radius: 26px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.widget-embed .widget-glass:hover {
+  transform: none;
+}
+
 .widget-orb {
   position: absolute;
   z-index: -1;

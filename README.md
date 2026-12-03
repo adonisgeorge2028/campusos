@@ -113,6 +113,12 @@ breaks; the login page explains how to connect a project.
 - Push subscriptions live in `profiles.notifications.pushSubscriptions` as
   JSONB, so no schema migration is required. VAPID keys are optional: without
   them the app still shows local notifications.
+- `/widgets/display` is a chromeless board for a pinned browser window, and
+  `/widgets/embed/<widget>` renders one widget for embedding.
+- `native/macos/CampusOSWidgets` is a separate macOS app that places the same
+  four widgets in transparent desktop windows with a menu-bar controller. It
+  loads the embed routes and needs no Xcode project, paid certificate, or App
+  Store account; run `./build.sh` there to install it.
 
 ### Automations
 - Transparent `TRIGGER → CONDITION → ACTION` rules:

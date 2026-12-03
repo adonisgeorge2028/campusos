@@ -135,6 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === "/about" ||
     pathname === "/offline" ||
     pathname === "/widgets/display" ||
+    pathname.startsWith("/widgets/embed/") ||
     pathname.startsWith("/ops/");
   const appearance = data?.settings.appearance;
   const theme = appearance?.theme ?? "dark";

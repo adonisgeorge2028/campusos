@@ -42,7 +42,8 @@ import {
 } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
-type WidgetSkin = "aurora" | "frost" | "tint" | "noir";
+export type WidgetSkin = "aurora" | "frost" | "tint" | "noir";
+export type WidgetKey = "today" | "focus" | "week" | "alerts";
 type PreviewDevice = "desktop" | "tablet" | "phone";
 
 const SKINS: Array<{ key: WidgetSkin; label: string; hint: string; swatch: string }> = [
@@ -74,7 +75,11 @@ const SKINS: Array<{ key: WidgetSkin; label: string; hint: string; swatch: strin
 
 const SKIN_KEY = "campusos:widget-skin";
 
-function initialSkin(): WidgetSkin {
+export function isWidgetSkin(value: unknown): value is WidgetSkin {
+  return value === "aurora" || value === "frost" || value === "tint" || value === "noir";
+}
+
+export function initialSkin(): WidgetSkin {
   try {
     const stored = window.localStorage.getItem(SKIN_KEY);
     if (stored === "aurora" || stored === "frost" || stored === "tint" || stored === "noir") {
@@ -180,10 +185,12 @@ function TodayWidget({
   data,
   skin,
   className,
+  compact = false,
 }: {
   data: AppData;
   skin: WidgetSkin;
   className?: string;
+  compact?: boolean;
 }) {
   const { actions } = useCampus();
   const toast = useToast();
@@ -192,7 +199,7 @@ function TodayWidget({
     .filter((event) => event.date === stats.today)
     .sort((a, b) => (a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99"));
   const nextEvent = events[0];
-  const tasks = stats.openToday.slice(0, 4);
+  const tasks = stats.openToday.slice(0, compact ? 3 : 4);
 
   const complete = (task: Task) => {
     actions.toggleTask(task.id);
@@ -207,7 +214,7 @@ function TodayWidget({
       action={<WidgetLink href="/tasks">Open tasks</WidgetLink>}
       className={cn("min-h-[360px]", className)}
     >
-      <div className="relative mt-5 flex items-end justify-between gap-4">
+      <div className={cn("relative flex items-end justify-between gap-4", compact ? "mt-4" : "mt-5")}>
         <div className="min-w-0">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">
             {new Date(`${stats.today}T12:00:00`).toLocaleDateString("en-US", {
@@ -217,9 +224,9 @@ function TodayWidget({
           <p className="mt-1 text-[38px] font-semibold leading-none tracking-[-0.055em] text-fg sm:text-[46px]">
             {parseISODate(stats.today).getDate()}
           </p>
-          <p className="mt-1 text-[12px] font-medium text-muted">
+          <p className="mt-1 whitespace-nowrap text-[12px] font-medium text-muted">
             {new Date(`${stats.today}T12:00:00`).toLocaleDateString("en-US", {
-              month: "long",
+              month: compact ? "short" : "long",
               year: "numeric",
             })}
           </p>
@@ -240,7 +247,7 @@ function TodayWidget({
         </div>
       </div>
 
-      <div className="relative mt-5 min-h-0 flex-1">
+      <div className={cn("relative min-h-0 flex-1", compact ? "mt-3" : "mt-5")}>
         {tasks.length === 0 ? (
           <div className="flex h-full min-h-[120px] flex-col items-center justify-center rounded-2xl border border-dashed border-line/15 px-4 text-center">
             <CheckCircle2 className="h-6 w-6 text-success" />
@@ -248,13 +255,13 @@ function TodayWidget({
             <p className="mt-0.5 text-[10.5px] text-faint">Your day is clear. Protect it.</p>
           </div>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className={compact ? "space-y-1" : "space-y-1.5"}>
             {tasks.map((task) => {
               const subject = data.subjects.find((item) => item.id === task.subjectId);
               const overdue = task.dueDate !== null && task.dueDate < stats.today;
               return (
                 <li key={task.id}>
-                  <div className="group flex items-center gap-2.5 rounded-xl border border-transparent px-2 py-2 transition-colors hover:border-line/10 hover:bg-white/[0.045]">
+                  <div className={cn("group flex items-center gap-2.5 rounded-xl border border-transparent px-2 transition-colors hover:border-line/10 hover:bg-white/[0.045]", compact ? "py-1.5" : "py-2")}>
                     <button
                       type="button"
                       onClick={() => complete(task)}
@@ -295,7 +302,7 @@ function TodayWidget({
         )}
       </div>
 
-      <footer className="relative mt-4 flex items-center justify-between gap-3 border-t border-line/[0.08] pt-3">
+      <footer className={cn("relative flex items-center justify-between gap-3 border-t border-line/[0.08] pt-3", compact ? "mt-3" : "mt-4")}>
         <div className="min-w-0 text-[10px] text-faint">
           <span className="font-mono text-fg">{stats.doneToday}</span> of{" "}
           {stats.dueNow.length} {pluralize(stats.dueNow.length, "task")} done
@@ -493,10 +500,12 @@ function WeekWidget({
   data,
   skin,
   className,
+  compact = false,
 }: {
   data: AppData;
   skin: WidgetSkin;
   className?: string;
+  compact?: boolean;
 }) {
   const today = todayISO();
   const week = getWeekDays(new Date());
@@ -558,7 +567,7 @@ function WeekWidget({
     })),
   ]
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
-    .slice(0, 3);
+    .slice(0, compact ? 2 : 3);
 
   return (
     <WidgetShell
@@ -568,7 +577,7 @@ function WeekWidget({
       action={<WidgetLink href="/calendar">Calendar</WidgetLink>}
       className={cn("min-h-[300px]", className)}
     >
-      <div className="relative mt-5 grid grid-cols-7 gap-1.5">
+      <div className={cn("relative grid grid-cols-7 gap-1.5", compact ? "mt-4" : "mt-5")}>
         {week.map((day) => {
           const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
           const active = iso === today;
@@ -611,7 +620,7 @@ function WeekWidget({
         })}
       </div>
 
-      <div className="relative mt-4 flex-1 space-y-1.5">
+      <div className={cn("relative flex-1 space-y-1.5", compact ? "mt-3" : "mt-4")}>
         {items.length === 0 ? (
           <div className="flex h-full min-h-[92px] flex-col items-center justify-center rounded-2xl border border-dashed border-line/15 text-center">
             <CheckCircle2 className="h-5 w-5 text-success" />
@@ -713,10 +722,12 @@ function NotificationsWidget({
   data,
   skin,
   className,
+  compact = false,
 }: {
   data: AppData;
   skin: WidgetSkin;
   className?: string;
+  compact?: boolean;
 }) {
   const { actions } = useCampus();
   const router = useRouter();
@@ -781,9 +792,11 @@ function NotificationsWidget({
         )}
       </div>
 
-      <div className="relative mt-4 border-t border-line/[0.08] pt-3">
-        <NotificationAccess compact />
-      </div>
+      {compact ? null : (
+        <div className="relative mt-4 border-t border-line/[0.08] pt-3">
+          <NotificationAccess compact />
+        </div>
+      )}
     </WidgetShell>
   );
 }
@@ -1108,6 +1121,37 @@ export function WidgetsView({ display = false }: { display?: boolean }) {
         Assign To → All Desktops. Native macOS or Android home-screen widgets still need a
         separate app; a website cannot add them there.
       </p>
+    </div>
+  );
+}
+
+/**
+ * One widget filling a whole viewport. Used by /widgets/embed/[widget] and by
+ * the native macOS widget app, which hosts each embed in its own glass window.
+ */
+export function SingleWidget({
+  widget,
+  skin,
+  data,
+}: {
+  widget: WidgetKey;
+  skin: WidgetSkin;
+  data: AppData;
+}) {
+  const fill = "h-full min-h-0";
+
+  return (
+    <div className="h-dvh w-screen overflow-hidden">
+      {widget === "today" && (
+        <TodayWidget data={data} skin={skin} className={fill} compact />
+      )}
+      {widget === "focus" && <FocusWidget data={data} skin={skin} className={fill} />}
+      {widget === "week" && (
+        <WeekWidget data={data} skin={skin} className={fill} compact />
+      )}
+      {widget === "alerts" && (
+        <NotificationsWidget data={data} skin={skin} className={fill} compact />
+      )}
     </div>
   );
 }

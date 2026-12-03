@@ -33,10 +33,22 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const nextPath = () => {
+    try {
+      const value = new URLSearchParams(window.location.search).get("next");
+      if (value && value.startsWith("/") && !value.startsWith("//")) return value;
+    } catch {
+      // Fall through to the workspace.
+    }
+    return "/";
+  };
+
   useEffect(() => {
     if (auth.ready && auth.mode === "cloud" && auth.user) {
-      router.replace("/");
+      router.replace(nextPath());
     }
+    // nextPath only reads the URL; running on auth changes is intended.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.ready, auth.mode, auth.user, router]);
 
   const submit = async (event: React.FormEvent) => {
@@ -67,13 +79,13 @@ export default function LoginPage() {
       return;
     }
     toast.success("Signed in", "Your cloud workspace is ready.");
-    router.replace("/");
+    router.replace(nextPath());
   };
 
   const useLocal = () => {
     auth.useLocalMode();
     toast.info("Local demo mode", "Data will stay in this browser.");
-    router.replace("/");
+    router.replace(nextPath());
   };
 
   return (
