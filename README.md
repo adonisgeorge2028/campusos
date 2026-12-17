@@ -1,7 +1,7 @@
 # CampusOS v0.2
 
 A personal college operating system: tasks, calendar, subjects, projects, notes,
-resources, glass widgets, device notifications, automations, a local assistant,
+resources, device notifications, automations, a local assistant,
 Supabase-ready accounts, and a Pro plan — in one fast, installable workspace
 that runs on Mac, Android, tablets, and phones.
 
@@ -80,7 +80,8 @@ the same Chrome command:
 | `ADMIN_PASSCODE` | Unlocks the private owner console. Required in production. Local fallback: `Admin@123`. |
 | `ADMIN_URL_KEY` | Secret URL segment for the owner console. Visit `/ops/<value>`; `/admin` returns 404. |
 | `ADMIN_SESSION_SECRET` | Optional dedicated signing key for owner session cookies. |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional public contact address shown on the About page. |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional public contact address shown on the About page and ambassador page. |
+| `NEXT_PUBLIC_SITE_URL` | Optional canonical public URL for metadata, sitemap, and referral links. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Web Push key. Enables background push for device notifications. |
 | `VAPID_PRIVATE_KEY` | Server-only Web Push key. Never expose it with `NEXT_PUBLIC_`. |
 | `VAPID_SUBJECT` | `https://` URL or `mailto:` contact sent to push services. |
@@ -200,11 +201,23 @@ breaks; the login page explains how to connect a project.
   reading; appearance changes apply instantly and persist per workspace.
 
 ### Public pages
-- `/intro` is a guided product tour covering all nine modules, the Free/Pro
+- `/` is the public landing page with the live demo CTA, free account signup,
+  install guide, pricing, FAQ, and links to the product tour and ambassador
+  pilot. The workspace itself lives at `/app`.
+- `/intro` is a guided product tour covering the modules, the Free/Pro
   comparison, the privacy model, and install instructions.
+- `/ambassadors` explains the campus ambassador pilot, generates a personal
+  referral link, and links to the application email/contact form.
 - `/about` explains the project and hosts working contact and issue-report forms.
+- `/sitemap.xml`, `/robots.txt`, and `/opengraph-image` provide public SEO and
+  share metadata. `/app`, `/login`, `/api/`, and `/ops/` are excluded from
+  indexing.
 - Submissions are validated and rate-limited, then written to Supabase
   `reports` or `.data/reports.json` when no service key is configured.
+- Anonymous product analytics (landing views, demo starts, signup starts and
+  completions, first task created, ambassador link copies and applications) are
+  stored in `analytics_events` through `/api/analytics/event`. No email, name,
+  IP, or workspace content is stored. See `docs/ANALYTICS.md`.
 
 ### Private owner console
 The console is not a public route. It lives at `/ops/<ADMIN_URL_KEY>`; `/admin`
@@ -243,18 +256,24 @@ redeploys; without Supabase it falls back to `.data/admin-auth.json`.
 ```
 src/
   app/                     Route segments (one page per feature)
+    page.tsx               Public landing page
+    app/                   Workspace overview (authenticated app home)
     api/config/            Public, sanitized app configuration
+    api/analytics/event/   Anonymous funnel event ingestion
     api/reports/           Validated contact and issue submissions
     api/resources/files/    Signed upload/delete tokens for resource files
     api/resources/files/sign/ Short-lived download links for resource files
     api/notifications/      Device push registration and test delivery
     intro/ about/ pro/     Product tour, support, and plan pages
+    ambassadors/           Campus ambassador pilot page
     login/                 Account and local-mode entry
     ops/[key]/             Private owner console (secret URL segment)
+    sitemap.ts robots.ts opengraph-image.tsx  Public SEO metadata
   components/
     layout/                Sidebar, topbar, notifications, command palette, shell
     providers/             Toast, app config, auth, and campus store composition
     ui/                    Button, Card, Badge, Modal, Tabs, Switch, etc.
+    site/                  Landing page, ambassador page, public nav/footer
     tasks/ calendar/ subjects/ projects/ notes/ resources/ widgets/
     notifications/ automations/ assistant/ settings/ dashboard/
   hooks/
@@ -266,6 +285,7 @@ src/
     server/admin-auth.ts   Owner session cookies, login attempts, origin checks
     server/admin-credentials.ts  Scrypt passcode storage + rotation
     server/reports.ts      Contact/report storage with local fallback
+    analytics.ts           Anonymous browser event + referral capture
     server/resource-storage.ts  Private bucket setup and per-user file cleanup
     server/push.ts         VAPID setup and Web Push delivery
     server/push-subscriptions.ts  Per-profile device subscriptions
@@ -308,6 +328,8 @@ UI  →  useCampus() actions  →  AppData state  →  CampusRepository.save()
    - `workspaces` — one JSONB `AppData` document per user, with RLS.
    - `app_config` — global product configuration, service-role only.
    - `reports` — contact and issue submissions, service-role only.
+   - `analytics_events` — anonymous funnel events, service-role only
+     (`supabase/analytics.sql` is the standalone migration).
    - normalized reference tables for tasks, subjects, projects, notes,
      resources, events, and automations.
 3. Add the URL and anon key to `.env.local`, then restart the dev server.
@@ -336,6 +358,21 @@ a report. Temporary rows and users are removed at the end, including when a
 check fails.
 
 ### Deploying
+
+## Marketing & growth
+
+- **Landing page:** `/` with the live demo, install guide, pricing, and FAQ.
+  The workspace opens at `/app`; the installed PWA starts there directly.
+- **Anonymous analytics:** landing views and funnel events (`demo_started`,
+  `signup_started`, `signup_completed`, `onboarding_completed`,
+  `first_task_created`, `ambassador_applied`) are stored in Supabase. Run
+  `npm run analytics` for a funnel report. Setup and event reference are in
+  `docs/ANALYTICS.md`.
+- **Ambassador pilot:** the public page at `/ambassadors` generates personal
+  referral links and links to the application. Program details, outreach
+  templates, and the four-week plan are in `docs/marketing/AMBASSADORS.md`.
+- **Referral tracking:** `?ref=<code>` is stored on first visit and sent to
+  Supabase as `referred_by` in signup metadata.
 
 For a step-by-step launch with no jargon, follow `docs/LAUNCH.md`. The full
 production checklist — Vercel environment variables, Supabase auth URLs, security

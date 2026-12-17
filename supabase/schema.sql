@@ -463,3 +463,38 @@ revoke all on function public.consume_rate_limit(text, integer, integer) from pu
 revoke all on function public.consume_rate_limit(text, integer, integer) from anon;
 revoke all on function public.consume_rate_limit(text, integer, integer) from authenticated;
 grant execute on function public.consume_rate_limit(text, integer, integer) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Anonymous product analytics
+--
+-- Written only by /api/analytics/event with the service-role key. RLS is
+-- enabled with no client policies, and anon/authenticated have no privileges.
+-- See supabase/analytics.sql for the standalone migration.
+-- ---------------------------------------------------------------------------
+create table if not exists public.analytics_events (
+  id bigint generated always as identity primary key,
+  name text not null,
+  path text not null default '/',
+  session_id text not null default 'anonymous',
+  device text not null default 'desktop',
+  referrer text,
+  ref_code text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists analytics_events_name_created_idx
+  on public.analytics_events (name, created_at desc);
+
+create index if not exists analytics_events_created_idx
+  on public.analytics_events (created_at desc);
+
+create index if not exists analytics_events_ref_idx
+  on public.analytics_events (ref_code)
+  where ref_code is not null;
+
+alter table public.analytics_events enable row level security;
+
+revoke all on public.analytics_events from anon, authenticated;
+grant select, insert on public.analytics_events to service_role;
+grant usage, select on sequence public.analytics_events_id_seq to service_role;

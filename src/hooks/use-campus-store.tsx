@@ -45,6 +45,7 @@ import { appDataSchema } from "@/lib/validation";
 import { addDays, startOfWeek, toISODate, todayISO, uid } from "@/lib/utils";
 import { useToast } from "@/components/providers/toast-provider";
 import { useAuth } from "@/components/providers/auth-provider";
+import { trackEvent } from "@/lib/analytics";
 
 /**
  * Pre-fill the first-run profile from the Supabase account so the student only
@@ -251,7 +252,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           completedAt: input.status === "completed" ? now() : null,
           archived: input.archived ?? false,
         };
+        const wasEmpty = (dataRef.current?.tasks.length ?? 0) === 0;
         mutate((current) => ({ ...current, tasks: [task, ...current.tasks] }));
+        if (wasEmpty) trackEvent("first_task_created");
         return id;
       },
       updateTask: (id, patch) => {
@@ -628,6 +631,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         }));
       },
       completeOnboarding: (profile) => {
+        const firstTime = dataRef.current?.settings.onboardingComplete === false;
         mutate((current) => ({
           ...current,
           settings: {
@@ -636,6 +640,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
             onboardingComplete: true,
           },
         }));
+        if (firstTime) trackEvent("onboarding_completed");
       },
       updateAppearance: (patch) => {
         mutate((current) => ({

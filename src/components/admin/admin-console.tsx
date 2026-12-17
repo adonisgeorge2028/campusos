@@ -513,7 +513,7 @@ export function AdminConsole() {
           </Card>
 
           <div className="mt-4 flex items-center justify-between px-1 text-[10px] text-faint">
-            <Link href="/" className="inline-flex items-center gap-1 hover:text-muted">
+            <Link href="/app" className="inline-flex items-center gap-1 hover:text-muted">
               <ArrowLeft className="h-3 w-3" />
               Back to workspace
             </Link>
@@ -572,7 +572,7 @@ export function AdminConsole() {
               Lock console
             </Button>
             <Link
-              href="/"
+              href="/app"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line/[0.08] px-2.5 text-[11px] text-muted hover:text-fg"
             >
               <ArrowLeft className="h-3.5 w-3.5" />

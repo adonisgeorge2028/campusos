@@ -36,7 +36,7 @@ interface PaletteItem {
 }
 
 const PAGES: PaletteItem[] = [
-  { id: "page-overview", label: "Overview", sublabel: "Dashboard", group: "Jump to", icon: LayoutDashboard, href: "/" },
+  { id: "page-overview", label: "Overview", sublabel: "Dashboard", group: "Jump to", icon: LayoutDashboard, href: "/app" },
   { id: "page-tasks", label: "My Tasks", sublabel: "Tasks & assignments", group: "Jump to", icon: ListTodo, href: "/tasks" },
   { id: "page-calendar", label: "Calendar", sublabel: "Schedule & exams", group: "Jump to", icon: CalendarDays, href: "/calendar" },
   { id: "page-subjects", label: "Subjects", sublabel: "Academic management", group: "Jump to", icon: BookOpen, href: "/subjects" },

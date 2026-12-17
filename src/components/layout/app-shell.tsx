@@ -72,7 +72,7 @@ function FeatureLocked({
           </Link>
         )}
         <Link
-          href="/"
+          href="/app"
           className="rounded-lg border border-line/10 bg-white/[0.03] px-3 py-1.5 text-[11px] text-muted transition-colors hover:text-fg"
         >
           Back to overview
@@ -102,7 +102,7 @@ function TabMaintenance({ tab }: { tab: MaintenanceTabDefinition }) {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Link
-          href="/"
+          href="/app"
           className="rounded-lg border border-accent/25 bg-accent/10 px-3 py-1.5 text-[11px] font-medium text-accent hover:bg-accent/15"
         >
           Back to overview
@@ -130,9 +130,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
   const isBareRoute =
+    pathname === "/" ||
     pathname === "/login" ||
     pathname === "/intro" ||
     pathname === "/about" ||
+    pathname === "/ambassadors" ||
     pathname === "/offline" ||
     pathname === "/widgets/display" ||
     pathname.startsWith("/widgets/embed/") ||

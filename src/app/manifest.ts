@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Tasks, subjects, projects, calendar, notes, resources, and automations in one personal workspace.",
     id: "/",
-    start_url: "/",
+    start_url: "/app",
     scope: "/",
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone", "minimal-ui"],

@@ -29,7 +29,7 @@ export default function OfflinePage() {
           Try again
         </button>
         <Link
-          href="/"
+          href="/app"
           className="rounded-lg border border-line/10 bg-white/[0.03] px-3 py-1.5 text-[11px] text-muted transition-colors hover:text-fg"
         >
           Go to workspace

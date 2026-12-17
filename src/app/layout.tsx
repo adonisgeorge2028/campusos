@@ -5,15 +5,28 @@ import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "CampusOS — Your college operating system",
     template: "%s · CampusOS",
   },
-  description:
-    "A personal operating system for college life: tasks, subjects, projects, calendar, notes, resources, automations, optional Supabase accounts, and a Pro plan.",
-  applicationName: "CampusOS",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "college planner",
+    "student planner app",
+    "assignment tracker",
+    "syllabus tracker",
+    "semester organizer",
+    "college productivity app",
+    "student dashboard",
+    "Notion alternative for students",
+  ],
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
   appleWebApp: {
     capable: true,
     title: "CampusOS",

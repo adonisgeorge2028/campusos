@@ -62,7 +62,7 @@ export function Sidebar({
   const enabledAutomations = data.automations.filter((automation) => automation.enabled).length;
 
   const workspace: NavItem[] = [
-    { label: "Overview", href: "/", icon: LayoutDashboard },
+    { label: "Overview", href: "/app", icon: LayoutDashboard },
     { label: "My Tasks", href: "/tasks", icon: ListTodo, badge: dueToday },
     { label: "Calendar", href: "/calendar", icon: CalendarDays },
     { label: "Subjects", href: "/subjects", icon: BookOpen },
@@ -84,7 +84,7 @@ export function Sidebar({
   ];
 
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    pathname === href || pathname.startsWith(`${href}/`);
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.href);
@@ -172,7 +172,7 @@ export function Sidebar({
             collapsed ? "justify-center px-3" : "justify-between px-4",
           )}
         >
-          <Link href="/" className="flex min-w-0 items-center gap-2.5" onClick={onCloseMobile}>
+          <Link href="/app" className="flex min-w-0 items-center gap-2.5" onClick={onCloseMobile}>
             <LogoMark />
             {!collapsed ? (
               <span className="flex items-baseline gap-1.5">

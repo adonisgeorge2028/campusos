@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
+import { captureReferral } from "@/lib/analytics";
 
 export type AuthMode = "cloud" | "local";
 
@@ -101,9 +102,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) {
       return { ok: false, error: "Supabase is not configured in this build." };
     }
+    const referral = captureReferral();
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      options: referral
+        ? { data: { referred_by: referral, signup_source: "web" } }
+        : { data: { signup_source: "web" } },
     });
     if (error) return { ok: false, error: error.message };
     try {

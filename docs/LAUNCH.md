@@ -104,6 +104,12 @@ Mac, tablet, and phone widths, and choose **Enable notifications** followed by
 **Send test**. Background push needs the VAPID values from Step 3; without them
 the test still appears as an on-device alert while CampusOS is open.
 
+Finally, in the Supabase SQL Editor run `supabase/analytics.sql` once. It
+creates the private `analytics_events` table used by the landing page funnel.
+Without it the site still works; analytics events simply return `stored: false`.
+After collecting some visits, run `npm run analytics` locally for a funnel
+report. See `docs/ANALYTICS.md`.
+
 ## Step 6 — Install it
 
 - **Mac (Chrome/Edge):** click the install icon in the address bar → Install.

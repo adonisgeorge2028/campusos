@@ -35,7 +35,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { NotificationsMenu } from "@/components/layout/notifications-menu";
 
 const PAGE_TITLES: Record<string, { title: string; section: string }> = {
-  "/": { title: "Overview", section: "Workspace" },
+  "/app": { title: "Overview", section: "Workspace" },
   "/tasks": { title: "My Tasks", section: "Workspace" },
   "/calendar": { title: "Calendar", section: "Workspace" },
   "/subjects": { title: "Subjects", section: "Workspace" },
@@ -71,7 +71,7 @@ export function Topbar({
 
   if (!data) return null;
   const { profile } = data.settings;
-  const meta = PAGE_TITLES[pathname] ?? PAGE_TITLES["/"];
+  const meta = PAGE_TITLES[pathname] ?? PAGE_TITLES["/app"];
 
   const go = (href: string) => router.push(href);
 
@@ -249,7 +249,7 @@ export function Topbar({
             await actions.resetDemoData();
             toast.success("Demo workspace restored", "Your sample data has been regenerated.");
             setResetOpen(false);
-            router.push("/");
+            router.push("/app");
           } catch {
             toast.error("Could not reset data");
           } finally {

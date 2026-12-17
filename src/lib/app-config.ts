@@ -123,7 +123,7 @@ export const MAINTENANCE_TABS: MaintenanceTabDefinition[] = [
   {
     key: "overview",
     label: "Overview",
-    path: "/",
+    path: "/app",
     description: "The dashboard, today's focus, and exam countdown.",
   },
   {
@@ -414,9 +414,7 @@ export function featureForPath(pathname: string): FeatureKey | null {
 /** The workspace tab that owns a path, if any. */
 export function tabForPath(pathname: string): MaintenanceTabDefinition | null {
   const match = MAINTENANCE_TABS.find((entry) =>
-    entry.path === "/"
-      ? pathname === "/"
-      : pathname === entry.path || pathname.startsWith(`${entry.path}/`),
+    pathname === entry.path || pathname.startsWith(`${entry.path}/`),
   );
   return match ?? null;
 }

@@ -355,6 +355,40 @@ export const reportSchema = z.object({
 
 export type ReportInput = z.infer<typeof reportSchema>;
 
+// ---------------------------------------------------------------------------
+// Anonymous product analytics
+// ---------------------------------------------------------------------------
+
+const analyticsValue = z.union([
+  z.string().max(200),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+export const analyticsEventSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]{2,48}$/, "Invalid event name"),
+  path: z.string().trim().max(200).default("/"),
+  sessionId: z.string().trim().max(80).default("anonymous"),
+  device: z.enum(["phone", "tablet", "desktop"]).default("desktop"),
+  referrer: z.string().trim().max(200).nullable().default(null),
+  ref: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_-]{1,40}$/)
+    .nullable()
+    .default(null),
+  metadata: z
+    .record(analyticsValue)
+    .default({})
+    .refine((value) => Object.keys(value).length <= 12, "Too many metadata fields"),
+});
+
+export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>;
+
 
 /** Parse a FormData-like object and return a flat error map. */
 export function parseWithSchema<T>(

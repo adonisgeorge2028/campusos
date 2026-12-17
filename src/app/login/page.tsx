@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useToast } from "@/components/providers/toast-provider";
+import { trackEvent } from "@/lib/analytics";
 import { LogoMark } from "@/components/layout/logo-mark";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,8 +41,18 @@ export default function LoginPage() {
     } catch {
       // Fall through to the workspace.
     }
-    return "/";
+    return "/app";
   };
+
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("mode") === "signup") {
+        setTab("signup");
+      }
+    } catch {
+      // Keep the default sign-in tab.
+    }
+  }, []);
 
   useEffect(() => {
     if (auth.ready && auth.mode === "cloud" && auth.user) {
@@ -64,6 +75,7 @@ export default function LoginPage() {
       return;
     }
     setBusy(true);
+    trackEvent(tab === "signin" ? "signin_started" : "signup_started", { page: "login" });
     const result =
       tab === "signin"
         ? await auth.signIn(email, password)
@@ -74,15 +86,20 @@ export default function LoginPage() {
       return;
     }
     if ("needsConfirmation" in result && result.needsConfirmation) {
+      trackEvent("signup_pending_confirmation", { page: "login" });
       setNotice("Check your inbox to confirm your email, then sign in.");
       setTab("signin");
       return;
     }
+    trackEvent(tab === "signin" ? "signin_completed" : "signup_completed", {
+      page: "login",
+    });
     toast.success("Signed in", "Your cloud workspace is ready.");
     router.replace(nextPath());
   };
 
   const useLocal = () => {
+    trackEvent("demo_started", { source: "login" });
     auth.useLocalMode();
     toast.info("Local demo mode", "Data will stay in this browser.");
     router.replace(nextPath());
@@ -241,7 +258,7 @@ export default function LoginPage() {
 
         <div className="mt-4 flex items-center justify-between px-1 text-[10px] text-faint">
           <Link href="/" className="hover:text-muted">
-            Back to workspace
+            Back to home
           </Link>
           <div className="flex items-center gap-3">
             <Link href="/intro" className="hover:text-muted">

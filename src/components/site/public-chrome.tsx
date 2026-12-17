@@ -5,12 +5,12 @@ import { ArrowRight } from "lucide-react";
 import { useAppConfig } from "@/components/providers/app-config-provider";
 import { LogoMark } from "@/components/layout/logo-mark";
 
-export function PublicNav({ active }: { active?: "intro" | "about" }) {
+export function PublicNav({ active }: { active?: "intro" | "about" | "ambassadors" }) {
   const { config } = useAppConfig();
   return (
     <header className="relative z-20 border-b border-line/[0.06]">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <Link href="/intro" className="flex min-w-0 items-center gap-2.5">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5">
           <LogoMark />
           <span className="flex items-baseline gap-1.5">
             <span className="text-[15px] font-semibold tracking-[-0.03em] text-fg">CampusOS</span>
@@ -34,6 +34,12 @@ export function PublicNav({ active }: { active?: "intro" | "about" }) {
             Pro
           </Link>
           <Link
+            href="/ambassadors"
+            className={active === "ambassadors" ? "text-fg" : "transition-colors hover:text-fg"}
+          >
+            Ambassadors
+          </Link>
+          <Link
             href="/about"
             className={active === "about" ? "text-fg" : "transition-colors hover:text-fg"}
           >
@@ -45,7 +51,7 @@ export function PublicNav({ active }: { active?: "intro" | "about" }) {
         </nav>
 
         <Link
-          href="/"
+          href="/app"
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-accent/25 bg-accent/10 px-3 text-[11px] font-medium text-accent transition-colors hover:bg-accent/15"
         >
           Open workspace
@@ -79,6 +85,12 @@ export function PublicFooter() {
           </Link>
           <Link href="/about#contact" className="hover:text-muted">
             Contact &amp; report
+          </Link>
+          <Link href="/ambassadors" className="hover:text-muted">
+            Ambassadors
+          </Link>
+          <Link href="/app" className="hover:text-muted">
+            Open app
           </Link>
           <Link href="/login" className="hover:text-muted">
             Sign in

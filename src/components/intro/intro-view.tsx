@@ -15,7 +15,6 @@ import {
   HardDrive,
   History,
   LayoutDashboard,
-  LayoutGrid,
   Library,
   ListFilter,
   ListTodo,
@@ -51,7 +50,6 @@ const MODULES: Array<{
   { icon: FolderKanban, title: "Projects", body: "Milestones, dates, notes, and a board grouped by task status." },
   { icon: NotebookPen, title: "Notes", body: "Split Markdown editor with autosave, pinning, and filters." },
   { icon: Library, title: "Resources", body: "Typed links or one attached file, up to 10 MB, with in-app previews." },
-  { icon: LayoutGrid, title: "Widgets", body: "Four glass panels for today, focus, the week, and alerts, with device notifications." },
   { icon: Workflow, title: "Automations", body: "Readable trigger, condition, action rules with a run history." },
   { icon: Sparkles, title: "Assistant", body: "Deterministic plans and drafts built from your own records." },
 ];
@@ -107,7 +105,7 @@ export function IntroView() {
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <Link
-                href="/"
+                href="/app"
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-accent/30 bg-accent px-4 text-[12px] font-semibold text-[#0a0a0c] shadow-[0_10px_30px_-14px_rgb(var(--accent)/0.7)] transition-all hover:brightness-110"
               >
                 Open the workspace
@@ -420,7 +418,7 @@ export function IntroView() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
-                href="/"
+                href="/app"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-[11.5px] font-semibold text-[#0a0a0c] transition-all hover:brightness-110"
               >
                 Open the workspace
