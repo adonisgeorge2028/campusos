@@ -11,6 +11,26 @@ and no API keys in the browser.
 
 ---
 
+## Open and install
+
+**Live app: [campusos2028.vercel.app](https://campusos2028.vercel.app)**
+
+CampusOS runs in any modern browser and installs as an app without an app store.
+No account is needed to try local demo mode; sign in to sync a cloud workspace
+across devices.
+
+| Device | Install |
+| --- | --- |
+| **Mac** | Open the link in Chrome or Edge and click the install icon in the address bar. Safari 17+: **File → Add to Dock**. |
+| **Windows / Linux** | Open the link in Chrome or Edge and click the install icon in the address bar. |
+| **Android phone / tablet** | Open the link in Chrome, tap **⋮**, then **Install app**. |
+| **iPhone / iPad** | Open the link in Safari, tap **Share**, then **Add to Home Screen**. |
+
+The same platform-aware install card is available in **Settings** and on the
+**Introduction** page.
+
+---
+
 ## Run it
 
 ```bash
@@ -361,3 +381,8 @@ commands — is in `docs/DEPLOYMENT.md`.
 - **Import replaces the workspace** after validation; it is not a merge.
 - **Local and cloud workspaces are separate.** Switching modes does not merge
   data; export a backup first.
+
+---
+
+**Ready to use CampusOS? [Open the live app →](https://campusos2028.vercel.app)**
+and install it from your browser.
