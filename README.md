@@ -119,14 +119,8 @@ breaks; the login page explains how to connect a project.
   Supabase Storage bucket with short-lived signed links; local demo files stay in
   this browser in IndexedDB.
 
-### Glass widgets & notifications
-- `/widgets` shows four live panels: **Today**, **Focus**, **This week**, and
-  **Alerts**.
-- Four glass finishes (Aurora, Frost, Tint, Noir) and Mac, tablet, and phone
-  preview widths.
-- Widgets are interactive: complete a task, open a task or event, mark alerts
-  read, and jump into the related tab.
-- Device notifications request real browser permission, show the current
+### Device notifications
+- Notifications request real browser permission, show the current
   permission/connection state, send a test alert, and turn off cleanly.
 - Cloud accounts register up to five devices for background Web Push; clicking
   a push opens the linked CampusOS page. Local demo mode supports on-device
@@ -134,12 +128,6 @@ breaks; the login page explains how to connect a project.
 - Push subscriptions live in `profiles.notifications.pushSubscriptions` as
   JSONB, so no schema migration is required. VAPID keys are optional: without
   them the app still shows local notifications.
-- `/widgets/display` is a chromeless board for a pinned browser window, and
-  `/widgets/embed/<widget>` renders one widget for embedding.
-- `native/macos/CampusOSWidgets` is a separate macOS app that places the same
-  four widgets in transparent desktop windows with a menu-bar controller. It
-  loads the embed routes and needs no Xcode project, paid certificate, or App
-  Store account; run `./build.sh` there to install it.
 
 ### Automations
 - Transparent `TRIGGER → CONDITION → ACTION` rules:
@@ -385,9 +373,9 @@ commands — is in `docs/DEPLOYMENT.md`.
 
 - `npx tsc --noEmit` passes.
 - `npm run build` passes; all routes compile.
-- All main routes return 200: `/`, `/tasks`, `/calendar`, `/subjects`,
-  `/projects`, `/notes`, `/resources`, `/automations`, `/assistant`,
-  `/settings`, `/pro`, `/login`, `/intro`, `/about`.
+- All main routes return 200: `/`, `/app`, `/ambassadors`, `/tasks`, `/calendar`,
+  `/subjects`, `/projects`, `/notes`, `/resources`, `/automations`,
+  `/assistant`, `/settings`, `/pro`, `/login`, `/intro`, `/about`.
 - Browser-tested tasks, calendar, resources, assistant drafts, automations,
   theme switching, demo Pro activation, free-tier limits, report submission,
   announcement banner, and the local login fallback.

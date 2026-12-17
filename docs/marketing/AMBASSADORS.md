@@ -31,8 +31,7 @@ No follower minimum. Campus relevance and honesty matter more than reach.
    they get stuck.
 3. **Send a five-minute weekly note.** What worked, what confused people, and
    one thing you would change.
-4. **Never promise unshipped features.** Widgets in particular are still under
-   development and should not be marketed as finished.
+4. **Never promise unshipped features.** Only talk about what is live in the app.
 
 ## Four-week plan
 
